@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteIcon } from "@/components/site-icon";
+import { SiteDetailActions } from "@/components/site-detail-actions";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { prisma } from "@/lib/prisma";
 import { getThemeMode } from "@/lib/theme";
@@ -74,11 +75,14 @@ export default async function SiteDetailPage({
                 />
               </span>
               <div className="detail-title-block">
-                <h1>{site.name}</h1>
-                <Link className="detail-category" href={`/?category=${site.category.slug}`}>
-                  <span className="detail-color-chip" aria-hidden="true" />
-                  {site.category.name}
-                </Link>
+                <div className="detail-title-copy">
+                  <h1>{site.name}</h1>
+                  <Link className="detail-category" href={`/?category=${site.category.slug}`}>
+                    <span className="detail-color-chip" aria-hidden="true" />
+                    {site.category.name}
+                  </Link>
+                </div>
+                <SiteDetailActions href={appendUtmSource(site.url, utmSource)} />
               </div>
             </div>
 
@@ -88,14 +92,6 @@ export default async function SiteDetailPage({
             </div>
           </section>
 
-          <div className="detail-description-actions">
-            <Link className="detail-button" href="/">
-              返回首页
-            </Link>
-            <a className="detail-button is-primary" href={appendUtmSource(site.url, utmSource)} target="_blank" rel="noreferrer">
-              访问站点 ↗
-            </a>
-          </div>
         </div>
       </main>
 
