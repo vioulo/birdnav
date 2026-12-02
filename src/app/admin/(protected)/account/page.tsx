@@ -70,7 +70,7 @@ export default async function AdminAccountPage({
 
       <AdminFeedback success={successMessage} error={errorMessage} />
 
-      <section className="tech-panel overflow-hidden">
+      <section className="overflow-hidden">
         <form action={updatePassword} className="grid gap-4 p-8 lg:max-w-2xl">
           <label className="block space-y-2">
             <span className="text-sm font-medium">当前密码</span>

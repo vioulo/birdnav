@@ -21,13 +21,12 @@ export default async function AdminOptionsPage({
       <AdminPageHeader
         eyebrow="Options"
         title="基础配置"
-        description="控制前台展示、链接点击行为和 footer 文案。"
+        description="控制前台展示、搜索分享与 footer 文案。"
         meta={
           <>
             <span>{currentOptions["site.title"]}</span>
             <span>SEO ready</span>
             <span>radius {currentOptions["ui.radius"]}px</span>
-            <span>click {currentOptions["site.click_behavior"]}</span>
             <span>home {currentOptions["home.page_size"]}</span>
             <span>featured {currentOptions["home.featured_limit"]}</span>
             <span>{footerLinks.length} footer links</span>
@@ -62,17 +61,6 @@ export default async function AdminOptionsPage({
                 name="site.subtitle"
                 defaultValue={currentOptions["site.subtitle"]}
               />
-            </label>
-            <label className="admin-field">
-              <span>站点点击行为（推广流 / V1）</span>
-              <select
-                className="input"
-                name="site.click_behavior"
-                defaultValue={currentOptions["site.click_behavior"]}
-              >
-                <option value="detail">进入详情页</option>
-                <option value="direct">直接跳转</option>
-              </select>
             </label>
             <label className="admin-field">
               <span>圆角大小</span>
@@ -122,23 +110,6 @@ export default async function AdminOptionsPage({
             <span className="admin-settings-hint">用于 metadata / Open Graph</span>
           </div>
           <div className="admin-settings-grid">
-            <label className="admin-field lg:col-span-2">
-              <span>SEO 描述</span>
-              <textarea
-                className="input min-h-24 resize-y"
-                name="site.description"
-                defaultValue={currentOptions["site.description"]}
-              />
-            </label>
-            <label className="admin-field lg:col-span-2">
-              <span>SEO 关键词</span>
-              <input
-                className="input"
-                name="site.keywords"
-                defaultValue={currentOptions["site.keywords"]}
-              />
-              <small className="admin-settings-note">用英文逗号或中文逗号分隔</small>
-            </label>
             <label className="admin-field">
               <span>站点公开地址</span>
               <input
@@ -156,6 +127,23 @@ export default async function AdminOptionsPage({
                 placeholder="https://example.com/og.jpg"
                 defaultValue={currentOptions["site.og_image"]}
               />
+            </label>
+            <label className="admin-field lg:col-span-2">
+              <span>SEO 描述</span>
+              <textarea
+                className="input min-h-24 resize-y"
+                name="site.description"
+                defaultValue={currentOptions["site.description"]}
+              />
+            </label>
+            <label className="admin-field lg:col-span-2">
+              <span>SEO 关键词</span>
+              <input
+                className="input"
+                name="site.keywords"
+                defaultValue={currentOptions["site.keywords"]}
+              />
+              <small className="admin-settings-note">用英文逗号或中文逗号分隔</small>
             </label>
           </div>
         </section>
@@ -189,17 +177,11 @@ export default async function AdminOptionsPage({
           </div>
         </section>
 
-        <section className="admin-settings-submit">
-          <div>
-            <p className="eyebrow">Commit</p>
-            <h3>保存并刷新前台缓存</h3>
-          </div>
-          <div className="admin-settings-submit-actions">
-            <button className="button-primary" type="submit">
-              保存配置
-            </button>
-          </div>
-        </section>
+        <div className="admin-settings-submit-actions">
+          <button className="button-primary" type="submit">
+            保存配置
+          </button>
+        </div>
       </form>
     </>
   );

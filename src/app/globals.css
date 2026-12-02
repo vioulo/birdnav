@@ -2154,8 +2154,7 @@ html[data-theme-canvas="running"] *::after {
 }
 
 .admin-board,
-.admin-settings-panel,
-.admin-settings-submit {
+.admin-settings-panel {
   border: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-panel-strong) 76%, var(--color-panel));
 }
@@ -2301,27 +2300,12 @@ html[data-theme-canvas="running"] *::after {
   padding: 10px;
 }
 
-.admin-settings-submit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
-}
-
-.admin-settings-submit h3 {
-  margin-top: 0.25rem;
-  font-size: 1rem;
-  font-weight: 720;
-  letter-spacing: -0.03em;
-}
-
 .admin-settings-submit-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  padding-top: 2px;
 }
 
 .admin-record-shell {
