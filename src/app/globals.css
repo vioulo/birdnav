@@ -1189,17 +1189,17 @@ html[data-theme="dark"] .detail-button.is-primary:hover {
 }
 
 .v1-theme[data-v1-theme="dark"] {
-  --v1-bg: #020617;
-  --v1-bg-strong: #0f172a;
-  --v1-surface: rgba(15, 23, 42, 0.84);
-  --v1-surface-strong: rgba(15, 23, 42, 0.92);
-  --v1-text: #f8fafc;
-  --v1-text-dim: #94a3b8;
-  --v1-line: rgba(148, 163, 184, 0.18);
-  --v1-accent: #8b5cf6;
-  --v1-accent-2: #38bdf8;
-  --v1-accent-bg: rgba(139, 92, 246, 0.16);
-  --v1-shadow: 0 20px 50px rgba(15, 23, 42, 0.38);
+  --v1-bg: #101a18;
+  --v1-bg-strong: #172522;
+  --v1-surface: rgba(31, 49, 45, 0.86);
+  --v1-surface-strong: rgba(18, 31, 28, 0.96);
+  --v1-text: #edf5ed;
+  --v1-text-dim: #a8bbb1;
+  --v1-line: rgba(174, 205, 191, 0.26);
+  --v1-accent: #e7b965;
+  --v1-accent-2: #79a99a;
+  --v1-accent-bg: rgba(231, 185, 101, 0.14);
+  --v1-shadow: 0 20px 50px rgba(7, 18, 15, 0.42);
 }
 
 .v1-theme::before {
