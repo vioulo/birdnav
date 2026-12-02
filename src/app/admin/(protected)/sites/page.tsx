@@ -63,7 +63,7 @@ export default async function AdminSitesPage({
     prisma.site.count({ where: siteWhere }),
     prisma.site.findMany({
       where: siteWhere,
-      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      orderBy: [{ sortOrder: "desc" }, { createdAt: "asc" }, { id: "asc" }],
       include: {
         category: {
           select: {

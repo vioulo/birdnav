@@ -21,7 +21,7 @@ export async function AdminShell({
             <p className="eyebrow">BirdNav Admin</p>
             <h1>导航控制台</h1>
             <p className="admin-sidebar-desc">
-              以更平滑的直线视觉管理你的分类、站点与展示状态。
+              管理分类、站点与展示状态
             </p>
             <div className="admin-sidebar-meta">
               <span className="status-chip">admin / {username}</span>

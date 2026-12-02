@@ -77,7 +77,10 @@ function buildHomeSiteWhere(params: Pick<HomeSiteQueryParams, "categorySlug" | "
 function getHomeSiteOrderBy(): Prisma.SiteOrderByWithRelationInput[] {
   return [
     {
-      sortOrder: "asc",
+      sortOrder: "desc",
+    },
+    {
+      createdAt: "asc",
     },
     {
       id: "asc",

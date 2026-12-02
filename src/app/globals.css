@@ -1011,7 +1011,7 @@ html[data-theme-canvas="running"] *::after {
 
 .detail-icon span {
   font-family: var(--font-plex-mono), monospace;
-  font-size: 1.2rem;
+  font-size: 3rem;
   font-weight: 800;
   line-height: 1;
 }
