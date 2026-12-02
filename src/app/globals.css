@@ -50,22 +50,22 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  --color-bg: #10191c;
-  --color-bg-alt: #17262a;
-  --color-panel: rgba(30, 49, 53, 0.84);
-  --color-panel-strong: rgba(16, 30, 34, 0.95);
-  --color-panel-soft: rgba(225, 244, 245, 0.07);
-  --color-ink: #edf7f7;
+  --color-bg: #161f2a;
+  --color-bg-alt: #202a36;
+  --color-panel: #1e2a35d6;
+  --color-panel-strong: #162131f2;
+  --color-panel-soft: rgba(226, 235, 249, 0.07);
+  --color-ink: #edf3fc;
   --color-light: #f2c46d;
-  --color-line: rgba(166, 205, 208, 0.3);
-  --color-line-strong: #75aeb4;
-  --color-muted: #a6bdc1;
+  --color-line: rgba(166, 187, 216, 0.3);
+  --color-line-strong: #829bc2;
+  --color-muted: #aab8cc;
   --color-accent: #e7b965;
   --color-accent-strong: #f1ca7b;
   --color-danger: #ff928a;
   --color-focus-outline: #f1ca7b;
   --color-button-text: #edf7f7;
-  --color-button-primary-bg: color-mix(in srgb, var(--color-panel-soft) 88%, #10191c 12%);
+  --color-button-primary-bg: color-mix(in srgb, var(--color-panel-soft) 88%, #161f2a 12%);
   --color-button-primary-hover-bg: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel-strong) 82%);
   --pattern-dot: rgba(231, 185, 101, 0.08);
 }
@@ -547,6 +547,10 @@ html[data-theme="dark"] .search-bar input {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+html[data-theme="dark"] .site-main {
+  background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-alt) 100%);
 }
 
 .filter-strip {
