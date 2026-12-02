@@ -89,7 +89,7 @@ export default async function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html:not(.is-boot-ready)::before{content:'';position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:#101a18;animation:birdnavBootVeil 700ms ease forwards}@keyframes birdnavBootVeil{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}html.is-boot-ready::before{opacity:0;visibility:hidden}",
+              "html:not(.is-boot-ready)::before{content:'';position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:#0f172a;animation:birdnavBootVeil 700ms ease forwards}@keyframes birdnavBootVeil{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}html.is-boot-ready::before{opacity:0;visibility:hidden}",
           }}
         />
         <BootVeil />
