@@ -71,16 +71,16 @@ export default async function AdminAccountPage({
       <AdminFeedback success={successMessage} error={errorMessage} />
 
       <section className="overflow-hidden">
-        <form action={updatePassword} className="grid gap-4 p-8 lg:max-w-2xl">
-          <label className="block space-y-2">
+        <form action={updatePassword} className="admin-record-editor grid gap-4 p-8 lg:max-w-2xl">
+          <label className="admin-edit-grid block space-y-2">
             <span className="text-sm font-medium">当前密码</span>
             <input className="input" name="currentPassword" type="password" required />
           </label>
-          <label className="block space-y-2">
+          <label className="admin-edit-grid block space-y-2">
             <span className="text-sm font-medium">新密码</span>
             <input className="input" name="nextPassword" type="password" minLength={8} required />
           </label>
-          <label className="block space-y-2">
+          <label className="admin-edit-grid block space-y-2">
             <span className="text-sm font-medium">确认新密码</span>
             <input className="input" name="confirmPassword" type="password" minLength={8} required />
           </label>
