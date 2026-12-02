@@ -21,10 +21,10 @@ export type HomeSiteItem = {
   id: number;
   name: string;
   href: string;
+  detailHref: string;
+  externalHref: string;
   iconUrl: string | null;
-  color: string;
   categoryName: string;
-  categorySlug: string;
   external: boolean;
   isFeatured: boolean;
   featureImage: string | null;
@@ -97,22 +97,22 @@ function mapHomeSiteItem(
     isFeatured: boolean;
     category: {
       name: string;
-      slug: string;
-      color: string;
     };
   },
   params: Pick<HomeSiteQueryParams, "clickBehavior" | "utmSource">,
 ): HomeSiteItem {
   const external = params.clickBehavior === "direct";
+  const detailHref = `/site/${site.slug}`;
+  const externalHref = appendUtmSource(site.url, params.utmSource);
 
   return {
     id: site.id,
     name: site.name,
-    href: external ? appendUtmSource(site.url, params.utmSource) : `/site/${site.slug}`,
+    href: external ? externalHref : detailHref,
+    detailHref,
+    externalHref,
     iconUrl: site.iconUrl,
-    color: site.category.color,
     categoryName: site.category.name,
-    categorySlug: site.category.slug,
     external,
     isFeatured: site.isFeatured,
     featureImage: site.featureImage,
@@ -192,8 +192,6 @@ export async function getHomeSitesPage(
         category: {
           select: {
             name: true,
-            slug: true,
-            color: true,
           },
         },
       },
@@ -234,8 +232,6 @@ export async function getHomeFeaturedItems(
       category: {
         select: {
           name: true,
-          slug: true,
-          color: true,
         },
       },
     },

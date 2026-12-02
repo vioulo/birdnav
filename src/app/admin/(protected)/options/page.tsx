@@ -64,7 +64,7 @@ export default async function AdminOptionsPage({
               />
             </label>
             <label className="admin-field">
-              <span>站点点击行为</span>
+              <span>站点点击行为（推广流 / V1）</span>
               <select
                 className="input"
                 name="site.click_behavior"

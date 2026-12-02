@@ -24,10 +24,10 @@ type HomeExperienceProps = {
     id: number;
     name: string;
     href: string;
+    detailHref: string;
+    externalHref: string;
     iconUrl?: string | null;
-    color: string;
     categoryName: string;
-    categorySlug: string;
     external?: boolean;
     isFeatured?: boolean;
     featureImage?: string | null;
@@ -38,9 +38,7 @@ type HomeExperienceProps = {
     name: string;
     href: string;
     iconUrl?: string | null;
-    color: string;
     categoryName: string;
-    categorySlug: string;
     external?: boolean;
     isFeatured?: boolean;
     featureImage?: string | null;
@@ -99,7 +97,6 @@ type HomeResultsProps = {
   initialCategory: string;
   initialSearch: string;
   isNavigating: boolean;
-  onCategorySelect: (categorySlug: string) => void;
 };
 
 function HomeResultsSkeleton() {
@@ -123,7 +120,6 @@ function HomeResults({
   initialCategory,
   initialSearch,
   isNavigating,
-  onCategorySelect,
 }: HomeResultsProps) {
   const [renderedItems, setRenderedItems] = useState(items);
   const [renderedTotal, setRenderedTotal] = useState(totalItems);
@@ -194,10 +190,7 @@ function HomeResults({
 
   return (
     <section className="link-cloud">
-      <SiteGrid
-        items={renderedItems}
-        onCategorySelect={onCategorySelect}
-      />
+      <SiteGrid items={renderedItems} />
       {loadMoreError ? (
         <p className="load-more-error" role="status">
           {loadMoreError}
@@ -384,7 +377,6 @@ export function HomeExperience({
           initialCategory={initialCategory}
           initialSearch={initialSearch}
           isNavigating={isNavigating}
-          onCategorySelect={handleCategoryChange}
         />
       </main>
     </>

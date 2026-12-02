@@ -50,24 +50,24 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  --color-bg: #0f172a;
-  --color-bg-alt: #020617;
-  --color-panel: rgba(30, 41, 59, 0.75);
-  --color-panel-strong: rgba(15, 23, 42, 0.85);
-  --color-panel-soft: rgba(255, 255, 255, 0.06);
-  --color-ink: #e2e8f0;
-  --color-light: #04a1ff;
-  --color-line: rgba(148, 163, 184, 0.25);
-  --color-line-strong: #1b93ab;
-  --color-muted: #94a3b8;
-  --color-accent: #1599b5;
-  --color-accent-strong: #39b2c8;
-  --color-danger: #fb7185;
-  --color-focus-outline: #6654ed;
-  --color-button-text: #e2e8f0;
-  --color-button-primary-bg: color-mix(in srgb, var(--color-panel-soft) 88%, #0f172a 12%);
+  --color-bg: #101a18;
+  --color-bg-alt: #172522;
+  --color-panel: rgba(31, 49, 45, 0.82);
+  --color-panel-strong: rgba(18, 31, 28, 0.94);
+  --color-panel-soft: rgba(231, 242, 231, 0.07);
+  --color-ink: #edf5ed;
+  --color-light: #f2c46d;
+  --color-line: rgba(174, 205, 191, 0.3);
+  --color-line-strong: #79a99a;
+  --color-muted: #a8bbb1;
+  --color-accent: #e7b965;
+  --color-accent-strong: #f1ca7b;
+  --color-danger: #ff8f86;
+  --color-focus-outline: #f1ca7b;
+  --color-button-text: #edf5ed;
+  --color-button-primary-bg: color-mix(in srgb, var(--color-panel-soft) 88%, #101a18 12%);
   --color-button-primary-hover-bg: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel-strong) 82%);
-  --pattern-dot: rgba(56, 189, 248, 0.08);
+  --pattern-dot: rgba(231, 185, 101, 0.08);
 }
 
 @theme inline {
@@ -409,7 +409,7 @@ html[data-theme="dark"] .header-action-link,
 html[data-theme="dark"] .promo-hero,
 html[data-theme="dark"] .promo-mini,
 html[data-theme="dark"] .link-field,
-html[data-theme="dark"] .link-pill {
+html[data-theme="dark"] .link-pill-shell {
   backdrop-filter: var(--blur);
 }
 
@@ -584,7 +584,6 @@ html[data-theme="dark"] .search-bar input {
 .header-action-link:hover,
 .theme-toggle-button:hover,
 .footer-links a:hover,
-.link-pill-shell:hover,
 .promo-mini:hover,
 .promo-hero:hover {
   background: var(--color-ink);
@@ -597,10 +596,9 @@ html[data-theme="dark"] .cat-chip:hover,
 html[data-theme="dark"] .header-action-link:hover,
 html[data-theme="dark"] .theme-toggle-button:hover,
 html[data-theme="dark"] .footer-links a:hover,
-html[data-theme="dark"] .link-pill-shell:hover,
 html[data-theme="dark"] .promo-mini:hover,
 html[data-theme="dark"] .promo-hero:hover {
-  background: rgba(34, 211, 238, 0.08);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-panel));
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
@@ -753,7 +751,7 @@ html[data-theme="dark"] .promo-hero:hover {
 .home-results-skeleton-item {
   position: relative;
   display: block;
-  height: 28px;
+  height: 32px;
   border: 1px solid color-mix(in srgb, var(--color-line) 88%, transparent);
   background:
     linear-gradient(
@@ -769,10 +767,9 @@ html[data-theme="dark"] .promo-hero:hover {
 .home-results-skeleton-item::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 28px;
-  border-right: 1px solid color-mix(in srgb, var(--color-line) 86%, transparent);
-  background: color-mix(in srgb, var(--color-panel-elevated) 84%, transparent);
+  inset: 5px auto 5px 5px;
+  width: 20px;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .links-grid {
@@ -822,22 +819,21 @@ html[data-theme="dark"] .promo-hero:hover {
 
 .link-pill-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px;
+  grid-template-columns: minmax(0, 1fr) 30px;
   align-items: stretch;
   width: 100%;
   max-width: none;
-  height: 28px;
-  border: 1px solid var(--color-line);
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--color-line) 65%, transparent);
   background: var(--color-panel);
   transition:
     background-color 140ms ease,
-    border-color 140ms ease,
-    transform 180ms ease;
+    border-color 140ms ease;
 }
 
 .link-pill {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 30px minmax(0, 1fr);
   min-width: 0;
   align-items: center;
   gap: 0;
@@ -853,83 +849,86 @@ html[data-theme="dark"] .promo-hero:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  width: 30px;
   height: 100%;
   flex-shrink: 0;
-  border-right: 1px solid var(--color-line);
   background: transparent;
   color: color-mix(in srgb, var(--color-line-strong) 72%, var(--color-ink) 28%);
   overflow: hidden;
 }
 
 .link-pill-icon-image {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   display: block;
 }
 
 .link-pill-icon-fallback {
   font-family: var(--font-plex-mono), monospace;
-  font-size: 0.58rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1;
 }
 
-.link-pill-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease;
-  cursor: pointer;
-  position: relative;
-  z-index: 2;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-
 .link-pill-name {
-  display: grid;
-  align-items: center;
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 6px 0 10px;
+  padding: 0 4px;
   line-height: 1.35;
 }
 
-.link-pill-arrow {
-  flex-shrink: 0;
-  padding-right: 6px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.link-pill-filter {
+.link-pill-direct {
   display: inline-flex;
-  width: 28px;
-  padding: 0;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   border: 0;
   background: transparent;
-  transition: background-color 140ms ease;
+  color: var(--color-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 140ms ease;
 }
 
-.link-pill-shell:hover .link-pill-icon {
-  border-right-color: currentColor;
-  background: var(--color-panel);
+.link-pill-direct svg {
+  flex-shrink: 0;
+  transition: transform 160ms ease;
+}
+
+.link-pill-shell:hover,
+.link-pill-shell:focus-within {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-panel));
+  border-color: color-mix(in srgb, var(--color-accent) 75%, var(--color-line));
   color: var(--color-ink);
 }
 
-.link-pill-filter:hover .link-pill-dot {
-  transform: scale(2.2);
-  box-shadow: 0 0 0 1px var(--color-panel), 0 1px 3px rgba(0, 0, 0, 0.15);
+.link-pill-shell:hover .link-pill-direct,
+.link-pill-shell:focus-within .link-pill-direct {
+  color: var(--color-accent-strong);
+}
+
+.link-pill-shell .link-pill-direct:hover,
+.link-pill-shell .link-pill-direct:focus-visible {
+  color: var(--color-ink);
+}
+
+.link-pill-direct:hover svg {
+  transform: translate(1px, -1px);
+}
+
+.link-pill:focus-visible,
+.link-pill-direct:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-pill-direct svg {
+    transition: none;
+    transform: none;
+  }
 }
 
 html[data-theme-canvas="running"] *,
@@ -1856,7 +1855,8 @@ html[data-theme="dark"] .detail-button.is-primary:hover {
     max-width: 100%;
   }
 
-  .links-grid {
+  .links-grid,
+  .home-results-skeleton {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
