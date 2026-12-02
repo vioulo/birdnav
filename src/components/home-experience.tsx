@@ -124,10 +124,12 @@ function HomeResults({
   const [renderedItems, setRenderedItems] = useState(items);
   const [renderedTotal, setRenderedTotal] = useState(totalItems);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [skeletonKey, setSkeletonKey] = useState("");
   const [loadMoreError, setLoadMoreError] = useState("");
   const isMountedRef = useRef(true);
   const hasPendingFilterChange =
     selectedCategory !== initialCategory || search.trim() !== initialSearch;
+  const currentFilterKey = `${selectedCategory}\u0000${search.trim()}`;
   const hasMoreItems = renderedItems.length < renderedTotal;
   const nextPage = Math.ceil(renderedItems.length / pageSize) + 1;
 
@@ -136,6 +138,16 @@ function HomeResults({
       isMountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isNavigating && !hasPendingFilterChange) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => setSkeletonKey(currentFilterKey), 140);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [currentFilterKey, hasPendingFilterChange, isNavigating]);
 
   async function handleLoadMore() {
     if (isLoadingMore || isNavigating || hasPendingFilterChange || !hasMoreItems) {
@@ -184,7 +196,7 @@ function HomeResults({
     }
   }
 
-  if (isNavigating || hasPendingFilterChange) {
+  if ((isNavigating || hasPendingFilterChange) && skeletonKey === currentFilterKey) {
     return <HomeResultsSkeleton />;
   }
 

@@ -65,8 +65,8 @@ function getThemePalette(nextTheme: ThemeMode): ThemePalette {
   }
 
   return {
-    fill: "#0f172a",
-    line: "rgba(148, 163, 184, 0.16)",
+    fill: "#10191c",
+    line: "rgba(166, 205, 208, 0.16)",
   };
 }
 

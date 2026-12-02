@@ -56,18 +56,18 @@ html[data-theme="dark"] {
   --color-panel-strong: rgba(16, 30, 34, 0.95);
   --color-panel-soft: rgba(225, 244, 245, 0.07);
   --color-ink: #edf7f7;
-  --color-light: #8ed2d8;
+  --color-light: #f2c46d;
   --color-line: rgba(166, 205, 208, 0.3);
   --color-line-strong: #75aeb4;
   --color-muted: #a6bdc1;
-  --color-accent: #58b8c2;
-  --color-accent-strong: #82d1d7;
+  --color-accent: #e7b965;
+  --color-accent-strong: #f1ca7b;
   --color-danger: #ff928a;
-  --color-focus-outline: #82d1d7;
+  --color-focus-outline: #f1ca7b;
   --color-button-text: #edf7f7;
   --color-button-primary-bg: color-mix(in srgb, var(--color-panel-soft) 88%, #10191c 12%);
   --color-button-primary-hover-bg: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel-strong) 82%);
-  --pattern-dot: rgba(88, 184, 194, 0.08);
+  --pattern-dot: rgba(231, 185, 101, 0.08);
 }
 
 @theme inline {
