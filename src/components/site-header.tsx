@@ -35,9 +35,13 @@ export function SiteHeader({
   return (
     <header className="site-header">
       <Link className="header-brand" href="/">
-        <div className="logo" aria-hidden="true">
-          😹
-        </div>
+        <img
+          className="logo-img"
+          src="/logo.png"
+          alt="BirdNav logo"
+          width={52}
+          height={52}
+        />
         <div className="header-brand-text">
           <div className="header-brand-title">{title}</div>
           <div className="header-brand-meta">

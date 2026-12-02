@@ -465,6 +465,13 @@ html[data-theme="dark"] .link-pill {
   font-weight: 900;
 }
 
+.logo-img {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
 .search-bar {
   flex: 0 1 360px;
   width: min(32vw, 360px);
@@ -1250,6 +1257,13 @@ html[data-theme="dark"] .detail-button.is-primary:hover {
   color: var(--v1-accent);
   font-size: 1.9rem;
   font-weight: 900;
+}
+
+.v1-brand-icon-img {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  object-fit: contain;
 }
 
 .v1-brand-text {

@@ -59,9 +59,13 @@ export function V1Shell({
       <header className="v1-topbar">
         <div className="v1-topbar-inner">
           <Link className="v1-brand" href="/v1">
-            <span className="v1-brand-icon" aria-hidden="true">
-              😹
-            </span>
+            <img
+              className="v1-brand-icon-img"
+              src="/logo.png"
+              alt="BirdNav logo"
+              width={58}
+              height={58}
+            />
             <span className="v1-brand-text">
               <span className="v1-brand-title">{siteTitle}</span>
               <span className="v1-brand-subtitle">{siteSubtitle}</span>
