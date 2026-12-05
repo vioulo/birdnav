@@ -315,7 +315,7 @@ export function HomeExperience({
             name="q"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search links, categories, keywords..."
+            placeholder="搜索链接、分类、关键词 ..."
           />
         </div>
       </SiteHeader>
