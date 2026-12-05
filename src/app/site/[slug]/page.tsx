@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteIcon } from "@/components/site-icon";
 import { SiteDetailActions } from "@/components/site-detail-actions";
+import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { prisma } from "@/lib/prisma";
 import { getThemeMode } from "@/lib/theme";
@@ -26,18 +27,20 @@ export default async function SiteDetailPage({
     ? { id: legacySiteId }
     : { slug };
 
-  const [site, siteTitle, footerText, footerLinksRaw, themeMode] = await Promise.all([
-    prisma.site.findUnique({
-      where: siteWhere,
-      include: {
-        category: true,
-      },
-    }),
-    getOptionValue("site.title"),
-    getOptionValue("footer.copyright"),
-    getOptionValue("footer.links"),
-    getThemeMode(),
-  ]);
+  const [site, siteTitle, footerText, footerLinksRaw, themeMode, navLinks] =
+    await Promise.all([
+      prisma.site.findUnique({
+        where: siteWhere,
+        include: {
+          category: true,
+        },
+      }),
+      getOptionValue("site.title"),
+      getOptionValue("footer.copyright"),
+      getOptionValue("footer.links"),
+      getThemeMode(),
+      getHeaderNavLinks(),
+    ]);
 
   if (!site || !site.isPublished) {
     notFound();
@@ -59,6 +62,7 @@ export default async function SiteDetailPage({
         meta={["detail node", site.category.name]}
         initialTheme={themeMode}
         redirectTo={`/site/${site.slug}`}
+        navLinks={navLinks}
       />
 
       <main className="site-main detail-main" style={detailStyle}>

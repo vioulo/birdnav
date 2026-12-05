@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteApplyDialog } from "@/components/site-apply-dialog";
 import { SiteGrid } from "@/components/site-grid";
-import type { ThemeMode } from "@/lib/options";
+import type { HeaderNavLink, ThemeMode } from "@/lib/options";
 
 type HomeExperienceProps = {
   categories: Array<{
@@ -51,6 +51,7 @@ type HomeExperienceProps = {
   totalItems: number;
   siteTitle: string;
   siteSubtitle: string;
+  navLinks: HeaderNavLink[];
 };
 
 const SEARCH_SYNC_DELAY_MS = 180;
@@ -243,6 +244,7 @@ export function HomeExperience({
   totalItems,
   siteTitle,
   siteSubtitle,
+  navLinks,
 }: HomeExperienceProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -303,7 +305,11 @@ export function HomeExperience({
         meta={[siteSubtitle]}
         initialTheme={initialTheme}
         redirectTo={redirectTo}
+        navLinks={navLinks}
       >
+        <SiteApplyDialog
+          categories={applyCategories}
+        />
         <div className="search-bar">
           <input
             name="q"
@@ -312,9 +318,6 @@ export function HomeExperience({
             placeholder="Search links, categories, keywords..."
           />
         </div>
-        <SiteApplyDialog
-          categories={applyCategories}
-        />
       </SiteHeader>
 
       <main className="site-main">

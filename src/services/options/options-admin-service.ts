@@ -15,6 +15,7 @@ export async function updateAdminOptions(params: {
   homeFeaturedLimit: number;
   footerCopyright: string;
   footerLinks: string;
+  navLinks: string;
 }) {
   await Promise.all([
     upsertOption("site.title", params.siteTitle || defaultOptions["site.title"]),
@@ -32,6 +33,7 @@ export async function updateAdminOptions(params: {
       params.footerCopyright || defaultOptions["footer.copyright"],
     ),
     upsertOption("footer.links", params.footerLinks || defaultOptions["footer.links"]),
+    upsertOption("nav.links", params.navLinks),
   ]);
 
   await recordAuditLog({
@@ -52,6 +54,7 @@ export async function updateAdminOptions(params: {
       homeFeaturedLimit: params.homeFeaturedLimit,
       footerCopyright: params.footerCopyright,
       footerLinksLineCount: params.footerLinks.split("\n").filter(Boolean).length,
+      navLinksLineCount: params.navLinks.split("\n").filter(Boolean).length,
     },
   });
 }

@@ -39,6 +39,7 @@ export async function updateOptionsAction(formData: FormData) {
     homeFeaturedLimit,
     footerCopyright,
     footerLinks,
+    navLinks,
   } = parsed.data;
 
   await updateAdminOptions({
@@ -55,6 +56,7 @@ export async function updateOptionsAction(formData: FormData) {
     homeFeaturedLimit,
     footerCopyright,
     footerLinks,
+    navLinks,
   });
 
   revalidateOptionAdminPaths();

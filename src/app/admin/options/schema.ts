@@ -32,5 +32,7 @@ export function buildCurrentOptions(storedOptions: Record<string, string>) {
       storedOptions["footer.copyright"] || defaultOptions["footer.copyright"],
     "footer.links":
       storedOptions["footer.links"] || defaultOptions["footer.links"],
+    "nav.links":
+      storedOptions["nav.links"] || defaultOptions["nav.links"],
   };
 }

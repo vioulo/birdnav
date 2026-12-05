@@ -2,7 +2,7 @@ import { updateOptionsAction } from "@/app/admin/options/actions";
 import { buildCurrentOptions } from "@/app/admin/options/schema";
 import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
-import { getOptionsMap, parseFooterLinks } from "@/lib/options";
+import { getOptionsMap, parseFooterLinks, parseNavLinks } from "@/lib/options";
 
 export default async function AdminOptionsPage({
   searchParams,
@@ -15,13 +15,14 @@ export default async function AdminOptionsPage({
   const errorMessage = params.error?.trim();
   const currentOptions = buildCurrentOptions(storedOptions);
   const footerLinks = parseFooterLinks(currentOptions["footer.links"]);
+  const navLinks = parseNavLinks(currentOptions["nav.links"]);
 
   return (
     <>
       <AdminPageHeader
         eyebrow="Options"
         title="基础配置"
-        description="控制前台展示、搜索分享与 footer 文案。"
+        description="控制前台展示、搜索分享、顶部导航与 footer 文案。"
         meta={
           <>
             <span>{currentOptions["site.title"]}</span>
@@ -30,6 +31,7 @@ export default async function AdminOptionsPage({
             <span>home {currentOptions["home.page_size"]}</span>
             <span>featured {currentOptions["home.featured_limit"]}</span>
             <span>{footerLinks.length} footer links</span>
+            <span>{navLinks.length} nav links</span>
           </>
         }
       />
@@ -37,6 +39,11 @@ export default async function AdminOptionsPage({
       <AdminFeedback success={successMessage} error={errorMessage} />
 
       <form action={updateOptionsAction} className="admin-settings-shell">
+        <input
+          type="hidden"
+          name="site.click_behavior"
+          value={currentOptions["site.click_behavior"]}
+        />
         <section className="admin-settings-panel">
           <div className="admin-board-head">
             <div>
@@ -144,6 +151,29 @@ export default async function AdminOptionsPage({
                 defaultValue={currentOptions["site.keywords"]}
               />
               <small className="admin-settings-note">用英文逗号或中文逗号分隔</small>
+            </label>
+          </div>
+        </section>
+
+        <section className="admin-settings-panel">
+          <div className="admin-board-head">
+            <div>
+              <p className="eyebrow">Navigation</p>
+              <h3>顶部导航</h3>
+            </div>
+            <span className="admin-settings-hint">自定义菜单</span>
+          </div>
+          <div className="admin-settings-grid">
+            <label className="admin-field lg:col-span-2">
+              <span>自定义导航</span>
+              <textarea
+                className="input min-h-24 resize-y"
+                name="nav.links"
+                defaultValue={currentOptions["nav.links"]}
+              />
+              <small className="admin-settings-note">
+                每行格式：名称|链接；支持 http(s) 外链与 / 开头的站内路径
+              </small>
             </label>
           </div>
         </section>

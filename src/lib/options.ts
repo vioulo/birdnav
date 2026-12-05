@@ -12,6 +12,7 @@ export const defaultOptions = {
   "site.url": "",
   "site.og_image": "",
   "ui.radius": "0",
+  "nav.links": "",
   "site.click_behavior": "detail",
   "home.page_size": "100",
   "home.featured_limit": "12",
@@ -76,6 +77,30 @@ export function parseFooterLinks(input: string) {
       return {
         label: label || href || "",
         href: href || "#",
+      };
+    })
+    .filter((item) => item.label && item.href);
+}
+
+export type HeaderNavLink = {
+  label: string;
+  href: string;
+  external: boolean;
+};
+
+export function parseNavLinks(input: string): HeaderNavLink[] {
+  return input
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label, href] = line.split("|").map((part) => part.trim());
+      const target = href || "#";
+
+      return {
+        label: label || target,
+        href: target,
+        external: /^https?:\/\//i.test(target) || target.startsWith("//"),
       };
     })
     .filter((item) => item.label && item.href);

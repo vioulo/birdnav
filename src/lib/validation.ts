@@ -115,6 +115,7 @@ export const optionsSchema = z.object({
     .min(1, "版权信息不能为空。")
     .max(200, "版权信息过长。"),
   footerLinks: z.string().trim().max(4000, "友情链接配置过长。"),
+  navLinks: z.string().trim().max(4000, "导航链接配置过长。"),
 }).superRefine((value, ctx) => {
   const lines = value.footerLinks
     .split("\n")
@@ -140,6 +141,33 @@ export const optionsSchema = z.object({
         code: z.ZodIssueCode.custom,
         path: ["footerLinks"],
         message: "友情链接必须使用合法的 http 或 https 链接。",
+      });
+      return;
+    }
+  }
+
+  const navLines = value.navLinks
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  for (const line of navLines) {
+    const [label, href] = line.split("|").map((part) => part.trim());
+
+    if (!label || !href) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["navLinks"],
+        message: "导航链接格式必须是 每行 名称|链接。",
+      });
+      return;
+    }
+
+    if (!httpUrlPattern.test(href) && !href.startsWith("/")) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["navLinks"],
+        message: "导航链接必须使用 http(s) 地址或以 / 开头的站内路径。",
       });
       return;
     }
@@ -227,6 +255,7 @@ export function parseOptionsForm(formData: FormData) {
     homeFeaturedLimit: formData.get("home.featured_limit"),
     footerCopyright: formData.get("footer.copyright"),
     footerLinks: formData.get("footer.links"),
+    navLinks: formData.get("nav.links"),
   });
 }
 
