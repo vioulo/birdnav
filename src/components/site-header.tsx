@@ -108,9 +108,6 @@ export function SiteHeader({
                   </Link>
                 ),
               )}
-              <Link className="header-action-link" href="/v1">
-                V1
-              </Link>
               {themeToggle}
             </div>
           </div>
