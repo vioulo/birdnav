@@ -13,7 +13,8 @@
     "db:migrate:status": "prisma migrate status",
     "db:push": "prisma db push",
     "db:seed": "bun run prisma/seed.ts",
-    "icons:migrate": "bun run scripts/migrate-icons.ts"
+    "icons:migrate": "bun run scripts/migrate-icons.ts",
+    "db:cleanup": "bun run scripts/cleanup.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",

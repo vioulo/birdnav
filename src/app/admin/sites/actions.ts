@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 
 import {
   BULK_IMPORT_ICON_CONCURRENCY,
@@ -143,6 +143,7 @@ export async function bulkImportSitesAction(formData: FormData) {
       ),
     );
   } catch (error) {
+    unstable_rethrow(error);
     redirect(
       buildSitesFeedbackHref(
         page,

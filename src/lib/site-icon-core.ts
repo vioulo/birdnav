@@ -279,14 +279,17 @@ async function readLimitedHtml(response: Response) {
   return html;
 }
 
-export async function fetchSiteHtml(siteUrl: string) {
-  let currentUrl = siteUrl;
+async function fetchPublicResponse(
+  url: string,
+  accept: string,
+): Promise<{ response: Response; finalUrl: URL } | null> {
+  let currentUrl = url;
 
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
     const resolvedUrl = await resolvePublicHttpUrl(currentUrl);
 
     if (!resolvedUrl) {
-      return "";
+      return null;
     }
 
     const controller = new AbortController();
@@ -297,7 +300,7 @@ export async function fetchSiteHtml(siteUrl: string) {
         cache: "no-store",
         redirect: "manual",
         headers: {
-          accept: "text/html,application/xhtml+xml",
+          accept,
           "user-agent": "BirdNav icon resolver",
         },
         signal: controller.signal,
@@ -307,66 +310,56 @@ export async function fetchSiteHtml(siteUrl: string) {
         const location = response.headers.get("location");
 
         if (!location) {
-          return "";
+          return null;
         }
 
         currentUrl = new URL(location, resolvedUrl).toString();
+        await response.body?.cancel();
         continue;
       }
 
       if (!response.ok) {
-        return "";
+        return null;
       }
 
-      const contentType = response.headers.get("content-type") || "";
-
-      if (
-        !contentType.includes("text/html") &&
-        !contentType.includes("application/xhtml+xml")
-      ) {
-        return "";
-      }
-
-      return readLimitedHtml(response);
+      return { response, finalUrl: resolvedUrl };
     } catch {
-      return "";
+      return null;
     } finally {
       clearTimeout(timeoutId);
     }
   }
 
-  return "";
+  return null;
+}
+
+export async function fetchSiteHtml(siteUrl: string) {
+  const result = await fetchPublicResponse(siteUrl, "text/html,application/xhtml+xml");
+
+  if (!result) {
+    return "";
+  }
+
+  const contentType = result.response.headers.get("content-type") || "";
+
+  if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
+    return "";
+  }
+
+  return readLimitedHtml(result.response);
 }
 
 async function fetchJson(url: string) {
-  const resolvedUrl = await resolvePublicHttpUrl(url);
+  const result = await fetchPublicResponse(url, "application/manifest+json,application/json");
 
-  if (!resolvedUrl) {
+  if (!result) {
     return null;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), ICON_FETCH_TIMEOUT_MS);
-
   try {
-    const response = await fetch(resolvedUrl, {
-      cache: "no-store",
-      headers: {
-        accept: "application/manifest+json,application/json",
-        "user-agent": "BirdNav icon resolver",
-      },
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
+    return await result.response.json();
   } catch {
     return null;
-  } finally {
-    clearTimeout(timeoutId);
   }
 }
 
@@ -439,51 +432,28 @@ async function readLimitedBinary(response: Response) {
 }
 
 async function validateRemoteIcon(sourceUrl: string) {
-  const resolvedUrl = await resolvePublicHttpUrl(sourceUrl);
+  const result = await fetchPublicResponse(sourceUrl, "image/*,*/*;q=0.8");
 
-  if (!resolvedUrl) {
+  if (!result) {
     return null;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), ICON_FETCH_TIMEOUT_MS);
+  const contentType = (result.response.headers.get("content-type") || "").toLowerCase();
 
-  try {
-    const response = await fetch(resolvedUrl, {
-      cache: "no-store",
-      redirect: "follow",
-      headers: {
-        accept: "image/*,*/*;q=0.8",
-        "user-agent": "BirdNav icon resolver",
-      },
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const contentType = (response.headers.get("content-type") || "").toLowerCase();
-
-    if (
-      !contentType.startsWith("image/") &&
-      !ICON_CONTENT_TYPES.has(contentType.split(";")[0].trim())
-    ) {
-      return null;
-    }
-
-    const buffer = await readLimitedBinary(response);
-
-    if (!buffer) {
-      return null;
-    }
-
-    return resolvedUrl.toString();
-  } catch {
+  if (
+    !contentType.startsWith("image/") &&
+    !ICON_CONTENT_TYPES.has(contentType.split(";")[0].trim())
+  ) {
     return null;
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  const buffer = await readLimitedBinary(result.response);
+
+  if (!buffer) {
+    return null;
+  }
+
+  return result.finalUrl.toString();
 }
 
 async function persistIconCandidate(siteUrl: string, href: string) {
