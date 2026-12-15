@@ -1322,7 +1322,7 @@ html[data-theme-canvas="running"] *::after {
   display: grid;
   height: 100vh;
   width: 100%;
-  max-width: 1440px;
+  max-width: 1720px;
   margin: 0 auto;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 16px;
@@ -1821,7 +1821,13 @@ html[data-theme-canvas="running"] *::after {
 .admin-data-table-columns.is-cat-table,
 .admin-record-summary.is-cat-row {
   grid-template-columns:
-    repeat(6, 1fr);
+    40px
+    minmax(180px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(80px, 0.5fr)
+    minmax(130px, 0.9fr)
+    minmax(130px, 0.9fr)
+    50px;
 }
 
 .admin-data-table-columns span:last-child {
@@ -1901,7 +1907,14 @@ html[data-theme-canvas="running"] *::after {
 }
 
 .admin-skeleton-columns.is-cat-skeleton {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns:
+    40px
+    minmax(180px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(80px, 0.5fr)
+    minmax(130px, 0.9fr)
+    minmax(130px, 0.9fr)
+    50px;
 }
 
 .admin-skeleton-columns span:last-child {
@@ -1928,7 +1941,14 @@ html[data-theme-canvas="running"] *::after {
 }
 
 .admin-skeleton-row.is-cat-skeleton {
-  grid-template-columns: 28px minmax(180px, 1.4fr) repeat(3, 1fr) 50px;
+  grid-template-columns:
+    28px
+    minmax(180px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(80px, 0.5fr)
+    minmax(130px, 0.9fr)
+    minmax(130px, 0.9fr)
+    50px;
 }
 
 .admin-skeleton-log-row {

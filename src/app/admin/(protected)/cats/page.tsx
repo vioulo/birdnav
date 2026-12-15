@@ -106,11 +106,12 @@ export default async function AdminCategoriesPage({
           </form>
         </div>
         <div className="admin-data-table-columns is-cat-table">
-          <span>分类色块</span>
+          <span>色块</span>
           <span>分类名称 / Slug</span>
           <span>关联站点</span>
           <span>排序权重</span>
-          <span>HEX 色值</span>
+          <span>创建时间</span>
+          <span>更新时间</span>
           <span>操作</span>
         </div>
         <div className="admin-record-list">
