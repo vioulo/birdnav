@@ -1,5 +1,5 @@
 type AdminPageHeaderSkeletonProps = {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   metaCount?: number;
@@ -19,7 +19,7 @@ export function AdminPageHeaderSkeleton({
   return (
     <div className="admin-page-header">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h2>{title}</h2>
         {description ? <p className="admin-page-header-desc">{description}</p> : null}
       </div>
