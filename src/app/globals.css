@@ -198,10 +198,6 @@ textarea.input {
   line-height: 1.35rem;
 }
 
-input[type="color"].input {
-  padding: 0.25rem 0.35rem;
-}
-
 .input::placeholder {
   color: color-mix(in srgb, var(--color-muted) 78%, transparent);
 }
@@ -2066,21 +2062,35 @@ html[data-theme-canvas="running"] *::after {
   background: var(--color-panel-soft);
 }
 
-.admin-record-summary::after {
-  content: "编辑";
+.admin-record-toggle {
   justify-self: end;
-  border: 1px solid transparent;
-  padding: 2px 6px;
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 0.58rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
   color: var(--color-muted);
 }
 
-.admin-record[open] .admin-record-summary::after {
-  content: "收起";
-  border-color: var(--color-line);
+.admin-record-summary:hover .admin-record-toggle,
+.admin-record[open] .admin-record-toggle {
+  color: var(--color-ink);
+}
+
+.admin-record-toggle-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.admin-record-toggle .is-collapse {
+  display: none;
+}
+
+.admin-record[open] .admin-record-toggle .is-edit {
+  display: none;
+}
+
+.admin-record[open] .admin-record-toggle .is-collapse {
+  display: block;
 }
 
 .admin-site-icon {
@@ -2218,6 +2228,118 @@ html[data-theme-canvas="running"] *::after {
     border: none;
     background-color: var(--color-form-bg);
   }
+}
+
+.admin-record-editor.is-cat-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.admin-edit-grid.is-cat-editor {
+  flex: 1 1 520px;
+  align-items: end;
+}
+
+.admin-record-editor.is-cat-editor .admin-record-actions {
+  flex: 0 0 auto;
+  margin-top: 0;
+  margin-left: auto;
+  padding-top: 0;
+}
+
+.input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.input[type="number"]::-webkit-inner-spin-button,
+.input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@media (min-width: 1200px) {
+  .admin-edit-grid.is-cat-editor {
+    grid-template-columns:
+      minmax(0, 1.3fr)
+      minmax(0, 1.1fr)
+      92px
+      minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1199px) {
+  .admin-edit-grid.is-cat-editor {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-record-editor.is-cat-editor .admin-record-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}
+
+.admin-record-editor.is-cat-editor .input,
+.admin-record-editor.is-cat-editor .admin-color-field,
+.admin-record-editor.is-cat-editor .button-secondary,
+.admin-record-editor.is-cat-editor .button-danger {
+  min-height: 36px;
+  height: 36px;
+}
+
+.admin-color-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  background: var(--color-form-bg);
+}
+
+.admin-color-input {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 6px;
+  border: 1px solid currentColor;
+  background: var(--color-panel);
+  cursor: pointer;
+}
+
+.admin-cat-create-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-cat-create-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.admin-color-input::-webkit-color-swatch {
+  border: none;
+}
+
+.admin-color-input::-moz-color-swatch {
+  border: none;
+}
+
+.admin-color-value {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 .admin-field {
@@ -2572,9 +2694,13 @@ html[data-theme-canvas="running"] *::after {
     white-space: normal;
   }
 
-  .admin-record-summary::after {
+  .admin-record-toggle {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .admin-record-summary > .admin-table-cell[data-label]::before {
+    content: attr(data-label) " ";
   }
 
   .admin-record-actions {

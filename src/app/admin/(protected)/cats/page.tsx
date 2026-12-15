@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronUp, SquarePen, X } from "lucide-react";
 
 import {
   createCategoryAction,
@@ -19,6 +19,15 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
 import { SubmitButton } from "@/components/submit-button";
 import { prisma } from "@/lib/prisma";
+
+const dateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
 
 export default async function AdminCategoriesPage({
   searchParams,
@@ -62,14 +71,14 @@ export default async function AdminCategoriesPage({
   return (
     <>
       <AdminPageHeader
-        eyebrow="Categories"
+        eyebrow="分类管理"
         title="分类列表"
-        description="管理前台筛选入口和链接色块，保持分类数量清晰可控。"
+        description="维护前台筛选入口与链接色块，让分类结构保持清晰可控。"
         meta={
           <>
-            <span>total {total}</span>
-            <span>page {page}/{totalPages}</span>
-            {keyword ? <span>filter {keyword}</span> : <span>all records</span>}
+            <span>共 {total} 个分类</span>
+            <span>第 {page}/{totalPages} 页</span>
+            {keyword ? <span>筛选：{keyword}</span> : <span>全部记录</span>}
           </>
         }
         actions={
@@ -83,10 +92,7 @@ export default async function AdminCategoriesPage({
 
       <section className="admin-record-shell">
         <div className="admin-data-table-toolbar">
-          <div>
-            <p className="eyebrow">Data Table</p>
-            <h3>Category Index</h3>
-          </div>
+          <h3>Category Index</h3>
           <form action="/admin/cats" className="admin-data-table-search">
             <input
               className="input admin-data-table-search-input"
@@ -95,7 +101,7 @@ export default async function AdminCategoriesPage({
               defaultValue={keyword}
               placeholder="关键词筛选分类、slug、颜色..."
             />
-            <button className="button-secondary" type="submit">
+            <button className="button-primary" type="submit">
               筛选
             </button>
             {keyword ? (
@@ -117,7 +123,7 @@ export default async function AdminCategoriesPage({
         <div className="admin-record-list">
           {categories.length ? (
             categories.map((category) => (
-              <details key={category.id} className="admin-record">
+              <details key={category.id} name="cat-record" className="admin-record">
                 <summary className="admin-record-summary is-cat-row">
                   <span
                     className="admin-category-swatch"
@@ -132,14 +138,23 @@ export default async function AdminCategoriesPage({
                     {category._count.sites} 个站点
                   </span>
                   <span className="admin-table-cell">权重 {category.sortOrder}</span>
-                  <span className="admin-table-cell">{category.color}</span>
+                  <span className="admin-table-cell" data-label="创建">
+                    {dateTimeFormatter.format(category.createdAt)}
+                  </span>
+                  <span className="admin-table-cell" data-label="更新">
+                    {dateTimeFormatter.format(category.updatedAt)}
+                  </span>
+                  <span className="admin-record-toggle" aria-hidden="true">
+                    <SquarePen className="admin-record-toggle-icon is-edit" />
+                    <ChevronUp className="admin-record-toggle-icon is-collapse" />
+                  </span>
                 </summary>
 
-                <form action={updateCategoryAction} className="admin-record-editor">
+                <form action={updateCategoryAction} className="admin-record-editor is-cat-editor">
                   <input type="hidden" name="id" value={category.id} />
                   <input type="hidden" name="page" value={page} />
                   <input type="hidden" name="q" value={keyword} />
-                  <div className="admin-edit-grid">
+                  <div className="admin-edit-grid is-cat-editor">
                     <label className="admin-field">
                       <span>分类名称</span>
                       <input className="input" name="name" defaultValue={category.name} required />
@@ -147,15 +162,6 @@ export default async function AdminCategoriesPage({
                     <label className="admin-field">
                       <span>Slug</span>
                       <input className="input" name="slug" defaultValue={category.slug} />
-                    </label>
-                    <label className="admin-field">
-                      <span>分类颜色</span>
-                      <input
-                        className="input h-11"
-                        name="color"
-                        type="color"
-                        defaultValue={category.color}
-                      />
                     </label>
                     <label className="admin-field">
                       <span>排序</span>
@@ -166,11 +172,21 @@ export default async function AdminCategoriesPage({
                         defaultValue={category.sortOrder}
                       />
                     </label>
+                    <label className="admin-field">
+                      <span>分类颜色</span>
+                      <span className="admin-color-field">
+                        <input
+                          className="admin-color-input"
+                          name="color"
+                          type="color"
+                          defaultValue={category.color}
+                          style={{ color: category.color }}
+                        />
+                        <span className="admin-color-value">{category.color}</span>
+                      </span>
+                    </label>
                   </div>
                   <div className="admin-record-actions">
-                    <span className="admin-record-hint">
-                      当前分类下有 {category._count.sites} 个站点。
-                    </span>
                     <div className="list-actions">
                       <SubmitButton className="button-secondary" loadingText="保存中...">
                         保存
@@ -244,7 +260,17 @@ export default async function AdminCategoriesPage({
               <input type="hidden" name="q" value={keyword} />
               <label className="block space-y-2">
                 <span className="text-sm font-medium">分类名称</span>
-                <input className="input" name="name" placeholder="例如：开发工具" required />
+                <span className="admin-cat-create-row">
+                  <input
+                    className="admin-color-input"
+                    name="color"
+                    type="color"
+                    defaultValue="#4c6fff"
+                    aria-label="分类颜色"
+                    style={{ color: "#4c6fff" }}
+                  />
+                  <input className="input" name="name" placeholder="例如：开发工具" required />
+                </span>
               </label>
               <div className="admin-form-grid-2">
                 <label className="block space-y-2">
@@ -256,10 +282,6 @@ export default async function AdminCategoriesPage({
                   <input className="input" name="sortOrder" type="number" defaultValue="0" />
                 </label>
               </div>
-              <label className="block space-y-2">
-                <span className="text-sm font-medium">分类颜色</span>
-                <input className="input h-12" name="color" type="color" defaultValue="#4c6fff" />
-              </label>
               <div className="flex justify-end gap-2">
                 <Link className="button-secondary" href={buildCatsHref(page, keyword)}>
                   取消
