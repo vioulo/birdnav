@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MoonStar, Sun } from "lucide-react";
 
 import type { ThemeMode } from "@/lib/options";
@@ -342,14 +343,17 @@ export function ThemeToggle({ initialTheme = "dark", redirectTo = "/" }: ThemeTo
           <MoonStar className="theme-toggle-icon" strokeWidth={1.8} />
         )}
       </button>
-      {canvasTheme ? (
-        <canvas
-          ref={canvasRef}
-          className="theme-canvas-overlay"
-          data-next-theme={canvasTheme}
-          aria-hidden="true"
-        />
-      ) : null}
+      {canvasTheme
+        ? createPortal(
+            <canvas
+              ref={canvasRef}
+              className="theme-canvas-overlay"
+              data-next-theme={canvasTheme}
+              aria-hidden="true"
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 }
