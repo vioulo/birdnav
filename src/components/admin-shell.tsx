@@ -4,11 +4,13 @@ import { getThemeMode } from "@/lib/theme";
 
 type AdminShellProps = {
   username: string;
+  role: string;
   children: React.ReactNode;
 };
 
 export async function AdminShell({
   username,
+  role,
   children,
 }: AdminShellProps) {
   const initialTheme = await getThemeMode();
@@ -18,14 +20,15 @@ export async function AdminShell({
       <div className="admin-shell-grid">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-head tech-grid">
-            <p className="eyebrow">BirdNav Admin</p>
-            <h1>导航控制台</h1>
-            <p className="admin-sidebar-desc">
-              管理分类、站点与展示状态
-            </p>
-            <div className="admin-sidebar-meta">
-              <span className="status-chip">admin / {username}</span>
+            <div className="admin-sidebar-top">
+              <h1 className="admin-sidebar-title">
+                Bird<span>Nav</span>
+              </h1>
               <ThemeToggle initialTheme={initialTheme} />
+            </div>
+            <div className="admin-sidebar-identity">
+              <span className="admin-sidebar-user">{username}</span>
+              <span className="admin-sidebar-role">{role}</span>
             </div>
           </div>
           <AdminNav />

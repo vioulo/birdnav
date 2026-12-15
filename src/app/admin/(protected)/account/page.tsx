@@ -57,6 +57,7 @@ export default async function AdminAccountPage({
   searchParams: Promise<{ success?: string; error?: string }>;
 }) {
   const params = await searchParams;
+  const admin = await requireAdmin();
   const successMessage = params.success?.trim();
   const errorMessage = params.error?.trim();
 
@@ -65,13 +66,33 @@ export default async function AdminAccountPage({
       <AdminPageHeader
         eyebrow="Account"
         title="账户安全"
-        description="定期更换后台密码，避免长期使用初始化密码。"
+        description="查看当前登录身份与权限，并定期更换后台密码。"
       />
 
       <AdminFeedback success={successMessage} error={errorMessage} />
 
-      <section className="overflow-hidden">
-        <form action={updatePassword} className="admin-record-editor grid gap-4 p-8 lg:max-w-2xl">
+      <section className="admin-account-card">
+        <div className="admin-account-avatar" aria-hidden="true">
+          {admin.username.slice(0, 1).toUpperCase()}
+        </div>
+        <div className="admin-account-profile">
+          <p className="admin-account-label">登录账号</p>
+          <p className="admin-account-name">{admin.username}</p>
+          <p className="admin-account-meta">管理员 · ID {admin.id}</p>
+        </div>
+        <div className="admin-account-permission">
+          <p className="admin-account-label">权限</p>
+          <span className="admin-account-role">{admin.role}</span>
+          <p className="admin-account-meta">可访问全部后台模块</p>
+        </div>
+      </section>
+
+      <section className="admin-account-section">
+        <div className="admin-account-section-head">
+          <h3>修改密码</h3>
+          <p>更新后其他已登录会话会失效。</p>
+        </div>
+        <form action={updatePassword} className="admin-record-editor admin-account-form">
           <label className="admin-edit-grid block space-y-2">
             <span className="text-sm font-medium">当前密码</span>
             <input className="input" name="currentPassword" type="password" required />
