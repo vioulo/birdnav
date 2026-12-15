@@ -1950,13 +1950,13 @@ html[data-theme-canvas="running"] *::after {
   grid-template-columns:
     28px
     40px
-    minmax(200px, 1.4fr)
-    minmax(110px, 0.6fr)
-    minmax(70px, 0.35fr)
-    minmax(70px, 0.35fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
+    minmax(150px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(56px, 0.35fr)
+    minmax(56px, 0.35fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
     50px;
 }
 
@@ -1964,11 +1964,11 @@ html[data-theme-canvas="running"] *::after {
 .admin-record-summary.is-cat-row {
   grid-template-columns:
     40px
-    minmax(180px, 1.4fr)
-    minmax(90px, 0.6fr)
-    minmax(80px, 0.5fr)
-    minmax(130px, 0.9fr)
-    minmax(130px, 0.9fr)
+    minmax(140px, 1.4fr)
+    minmax(84px, 0.6fr)
+    minmax(70px, 0.5fr)
+    minmax(100px, 0.9fr)
+    minmax(100px, 0.9fr)
     50px;
 }
 
@@ -2041,24 +2041,24 @@ html[data-theme-canvas="running"] *::after {
   grid-template-columns:
     28px
     40px
-    minmax(200px, 1.4fr)
-    minmax(110px, 0.6fr)
-    minmax(70px, 0.35fr)
-    minmax(70px, 0.35fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
+    minmax(150px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(56px, 0.35fr)
+    minmax(56px, 0.35fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
     50px;
 }
 
 .admin-skeleton-columns.is-cat-skeleton {
   grid-template-columns:
     40px
-    minmax(180px, 1.4fr)
-    minmax(90px, 0.6fr)
-    minmax(80px, 0.5fr)
-    minmax(130px, 0.9fr)
-    minmax(130px, 0.9fr)
+    minmax(140px, 1.4fr)
+    minmax(84px, 0.6fr)
+    minmax(70px, 0.5fr)
+    minmax(100px, 0.9fr)
+    minmax(100px, 0.9fr)
     50px;
 }
 
@@ -2078,24 +2078,24 @@ html[data-theme-canvas="running"] *::after {
   grid-template-columns:
     28px
     40px
-    minmax(200px, 1.4fr)
-    minmax(110px, 0.6fr)
-    minmax(70px, 0.35fr)
-    minmax(70px, 0.35fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
-    minmax(120px, 0.85fr)
+    minmax(150px, 1.4fr)
+    minmax(90px, 0.6fr)
+    minmax(56px, 0.35fr)
+    minmax(56px, 0.35fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
+    minmax(104px, 0.85fr)
     50px;
 }
 
 .admin-skeleton-row.is-cat-skeleton {
   grid-template-columns:
     28px
-    minmax(180px, 1.4fr)
-    minmax(90px, 0.6fr)
-    minmax(80px, 0.5fr)
-    minmax(130px, 0.9fr)
-    minmax(130px, 0.9fr)
+    minmax(140px, 1.4fr)
+    minmax(84px, 0.6fr)
+    minmax(70px, 0.5fr)
+    minmax(100px, 0.9fr)
+    minmax(100px, 0.9fr)
     50px;
 }
 
@@ -2916,6 +2916,38 @@ html[data-theme-canvas="running"] *::after {
 
   .admin-page-header {
     position: static;
+  }
+}
+
+@media (max-width: 1199px) {
+  .admin-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 中等宽度下站点表收起“更新时间”列，保证行宽不超出容器右边框 */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .admin-data-table-columns.is-site-table,
+  .admin-record-summary.is-site-row,
+  .admin-skeleton-columns.is-site-skeleton,
+  .admin-skeleton-row.is-site-skeleton {
+    gap: 6px;
+    grid-template-columns:
+      28px
+      40px
+      minmax(110px, 1.4fr)
+      minmax(72px, 0.6fr)
+      minmax(52px, 0.35fr)
+      minmax(52px, 0.35fr)
+      minmax(92px, 0.85fr)
+      minmax(92px, 0.85fr)
+      50px;
+  }
+
+  .admin-data-table-columns.is-site-table > :nth-child(8),
+  .admin-record-summary.is-site-row > :nth-child(8),
+  .admin-skeleton-row.is-site-skeleton > :nth-child(8) {
+    display: none;
   }
 }
 
