@@ -16,6 +16,9 @@ export type SiteRow = {
   isFeatured: boolean;
   sortOrder: number;
   isPublished: boolean;
+  publishedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
   category: {
     id: number;
     name: string;
@@ -156,6 +159,13 @@ export function buildSitesFeedbackHref(
 
   searchParams.set(type, message);
   return `/admin/sites?${searchParams.toString()}`;
+}
+
+export function parseSiteIds(raw: FormDataEntryValue | null): number[] {
+  return String(raw ?? "")
+    .split(",")
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isInteger(value) && value > 0);
 }
 
 export function buildSiteWhere(filters: SiteFilters): Prisma.SiteWhereInput {

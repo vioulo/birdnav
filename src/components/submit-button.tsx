@@ -6,12 +6,16 @@ type SubmitButtonProps = {
   className?: string;
   children: React.ReactNode;
   loadingText?: string;
+  name?: string;
+  value?: string;
 };
 
 export function SubmitButton({
   className,
   children,
   loadingText = "保存中...",
+  name,
+  value,
 }: SubmitButtonProps) {
   const { pending } = useFormStatus();
 
@@ -19,6 +23,8 @@ export function SubmitButton({
     <button
       className={className}
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
       aria-busy={pending}
     >

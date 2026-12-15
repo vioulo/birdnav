@@ -219,7 +219,7 @@ export function parseSiteForm(formData: FormData) {
     description: formData.get("description"),
     featureImage,
     isFeatured: formData.get("isFeatured") === "on",
-    sortOrder: formData.get("sortOrder"),
+    sortOrder: formData.get("sortOrder") ?? "0",
     isPublished: formData.get("isPublished") === "on",
     page: formData.get("page"),
   });

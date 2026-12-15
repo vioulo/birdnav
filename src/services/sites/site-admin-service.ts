@@ -5,8 +5,6 @@ import { discoverSiteIconUrl } from "@/lib/site-icon";
 import { discoverSiteDescription } from "@/lib/site-meta";
 import { buildDefaultSiteSlug, createUniqueSiteSlug, isSiteSlugAvailable } from "@/lib/site-slug";
 
-const DEFAULT_SORT_INCREMENT = 10;
-
 async function discoverSiteIconAndDescription(siteUrl: string) {
   const [iconUrl, description] = await Promise.all([
     discoverSiteIconUrl(siteUrl),
@@ -89,16 +87,6 @@ export function getImportUrlLookupVariants(url: string) {
   return [url];
 }
 
-async function getNextSiteSortOrder(increment = DEFAULT_SORT_INCREMENT) {
-  const aggregate = await prisma.site.aggregate({
-    _max: {
-      sortOrder: true,
-    },
-  });
-
-  return (aggregate._max.sortOrder ?? 0) + increment;
-}
-
 async function mapWithConcurrency<T, R>(
   items: T[],
   limit: number,
@@ -130,19 +118,13 @@ export async function createAdminSite(params: {
   description?: string;
   featureImage?: string;
   isFeatured: boolean;
-  sortOrder: number;
   isPublished: boolean;
-  hasManualSortOrder: boolean;
 }) {
   const siteSlug = params.slug || (await createUniqueSiteSlug(buildDefaultSiteSlug(params.url)));
 
   if (params.slug && !(await isSiteSlugAvailable(siteSlug))) {
     throw new Error("站点 Slug 已存在，请换一个。");
   }
-
-  const resolvedSortOrder = params.hasManualSortOrder
-    ? params.sortOrder
-    : await getNextSiteSortOrder();
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
     await discoverSiteIconAndDescription(params.url);
@@ -159,8 +141,8 @@ export async function createAdminSite(params: {
       description: resolvedDescription || null,
       featureImage: params.featureImage || null,
       isFeatured: params.isFeatured,
-      sortOrder: resolvedSortOrder,
       isPublished: params.isPublished,
+      publishedAt: params.isPublished ? new Date() : null,
     },
   });
 
@@ -203,10 +185,24 @@ export async function updateAdminSite(params: {
     throw new Error("站点 Slug 已存在，请换一个。");
   }
 
+  const currentSite = await prisma.site.findUnique({
+    where: { id: params.siteId },
+    select: { isPublished: true, publishedAt: true },
+  });
+
+  if (!currentSite) {
+    throw new Error("站点不存在。");
+  }
+
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
     await discoverSiteIconAndDescription(params.url);
   const resolvedIconUrl = params.iconUrl || discoveredIcon;
   const resolvedDescription = params.description || discoveredDescription;
+  const publishedAt = params.isPublished
+    ? currentSite.isPublished
+      ? currentSite.publishedAt
+      : new Date()
+    : null;
 
   const updatedSite = await prisma.site.update({
     where: { id: params.siteId },
@@ -221,6 +217,7 @@ export async function updateAdminSite(params: {
       isFeatured: params.isFeatured,
       sortOrder: params.sortOrder,
       isPublished: params.isPublished,
+      publishedAt,
     },
   });
 
@@ -327,16 +324,14 @@ export async function bulkImportAdminSites(params: {
 
   const reservedSlugs = new Set<string>();
   const sitesWithSlugs = [];
-  const firstSortOrder = await getNextSiteSortOrder();
 
-  for (const [index, site] of sitesToCreate.entries()) {
+  for (const site of sitesToCreate) {
     const slug = await createUniqueSiteSlug(buildDefaultSiteSlug(site.url), reservedSlugs);
 
     reservedSlugs.add(slug);
     sitesWithSlugs.push({
       ...site,
       slug,
-      sortOrder: firstSortOrder + index * DEFAULT_SORT_INCREMENT,
     });
   }
 
@@ -357,8 +352,8 @@ export async function bulkImportAdminSites(params: {
       url: site.url,
       iconUrl: site.iconUrl,
       description: site.description || null,
-      sortOrder: site.sortOrder,
       isPublished: params.isPublished,
+      publishedAt: params.isPublished ? new Date() : null,
     })),
     skipDuplicates: true,
   });
@@ -394,6 +389,69 @@ export async function bulkImportAdminSites(params: {
     parsedCount: uniqueSites.length,
     skippedAll: false,
   };
+}
+
+export async function updateAdminSitesFlags(params: {
+  adminId: number;
+  siteIds: number[];
+  flag: "featured" | "published";
+  value: boolean;
+}) {
+  const siteIds = Array.from(new Set(params.siteIds.filter((id) => Number.isInteger(id) && id > 0)));
+
+  if (!siteIds.length) {
+    throw new Error("请选择要操作的站点。");
+  }
+
+  const sites = await prisma.site.findMany({
+    where: { id: { in: siteIds } },
+    select: { id: true, isPublished: true, publishedAt: true },
+  });
+
+  if (!sites.length) {
+    throw new Error("站点不存在。");
+  }
+
+  const now = new Date();
+
+  if (params.flag === "published") {
+    // Only stamp rows that actually transition, so a re-publish keeps its history.
+    await prisma.$transaction(
+      sites.map((site) =>
+        prisma.site.update({
+          where: { id: site.id },
+          data: {
+            isPublished: params.value,
+            publishedAt: params.value
+              ? site.isPublished
+                ? site.publishedAt ?? now
+                : now
+              : null,
+          },
+        }),
+      ),
+    );
+  } else {
+    await prisma.site.updateMany({
+      where: { id: { in: sites.map((site) => site.id) } },
+      data: { isFeatured: params.value },
+    });
+  }
+
+  const verb = params.flag === "published" ? (params.value ? "发布" : "隐藏") : params.value ? "推广" : "取消推广";
+
+  await recordAuditLog({
+    userId: params.adminId,
+    action: params.flag === "published" ? "site.bulk_publish" : "site.bulk_feature",
+    targetType: "site",
+    summary: `批量${verb} ${sites.length} 个站点`,
+    payload: {
+      siteIds: sites.map((site) => site.id),
+      value: params.value,
+    },
+  });
+
+  return sites.length;
 }
 
 export function getSiteActionErrorMessage(error: unknown, fallback: string) {
