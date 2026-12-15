@@ -43,5 +43,21 @@ export function buildCurrentOptions(storedOptions: Record<string, string>) {
       storedOptions["footer.links"] || defaultOptions["footer.links"],
     "nav.links":
       storedOptions["nav.links"] || defaultOptions["nav.links"],
+    "mail.enabled":
+      storedOptions["mail.enabled"] || defaultOptions["mail.enabled"],
+    "mail.smtp_host":
+      storedOptions["mail.smtp_host"] || defaultOptions["mail.smtp_host"],
+    "mail.smtp_port":
+      storedOptions["mail.smtp_port"] || defaultOptions["mail.smtp_port"],
+    "mail.smtp_secure":
+      storedOptions["mail.smtp_secure"] || defaultOptions["mail.smtp_secure"],
+    "mail.smtp_user":
+      storedOptions["mail.smtp_user"] || defaultOptions["mail.smtp_user"],
+    "mail.smtp_password":
+      storedOptions["mail.smtp_password"] || defaultOptions["mail.smtp_password"],
+    "mail.from_name":
+      storedOptions["mail.from_name"] || defaultOptions["mail.from_name"],
+    "mail.from_address":
+      storedOptions["mail.from_address"] || defaultOptions["mail.from_address"],
   };
 }

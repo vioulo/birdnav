@@ -1,8 +1,10 @@
-import { updateOptionsAction } from "@/app/admin/options/actions";
+import { saveOptionsAction } from "@/app/admin/options/actions";
 import { buildCurrentOptions } from "@/app/admin/options/schema";
 import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminSettingsTabs, type SettingsTab } from "@/components/admin-settings-tabs";
+import { Checkbox } from "@/components/checkbox";
+import { SubmitButton } from "@/components/submit-button";
 import { getOptionsMap, parseFooterLinks, parseNavLinks } from "@/lib/options";
 
 export default async function AdminOptionsPage({
@@ -17,6 +19,8 @@ export default async function AdminOptionsPage({
   const currentOptions = buildCurrentOptions(storedOptions);
   const footerLinks = parseFooterLinks(currentOptions["footer.links"]);
   const navLinks = parseNavLinks(currentOptions["nav.links"]);
+  const mailEnabled = currentOptions["mail.enabled"] === "true";
+  const hasMailPassword = !!currentOptions["mail.smtp_password"];
 
   const tabs: SettingsTab[] = [
     {
@@ -125,6 +129,118 @@ export default async function AdminOptionsPage({
       ),
     },
     {
+      id: "mail",
+      label: "邮件发送",
+      hint: mailEnabled ? "SMTP 已启用" : "SMTP 未启用",
+      content: (
+        <div className="admin-settings-grid">
+          <div className="admin-field lg:col-span-2 flex flex-wrap items-center gap-4">
+            <Checkbox
+              name="mail.enabled"
+              defaultChecked={mailEnabled}
+              label="启用邮件发送"
+            />
+            <Checkbox
+              name="mail.smtp_secure"
+              defaultChecked={currentOptions["mail.smtp_secure"] === "true"}
+              label="使用 SSL/TLS（465 端口）"
+            />
+          </div>
+          <label className="admin-field">
+            <span>SMTP 服务器</span>
+            <input
+              className="input"
+              name="mail.smtp_host"
+              placeholder="smtp.example.com"
+              defaultValue={currentOptions["mail.smtp_host"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>SMTP 端口</span>
+            <input
+              className="input"
+              name="mail.smtp_port"
+              type="number"
+              min="1"
+              max="65535"
+              step="1"
+              defaultValue={currentOptions["mail.smtp_port"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>SMTP 用户名</span>
+            <input
+              className="input"
+              name="mail.smtp_user"
+              autoComplete="off"
+              placeholder="noreply@example.com"
+              defaultValue={currentOptions["mail.smtp_user"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>SMTP 密码 / 授权码</span>
+            <input
+              className="input"
+              name="mail.smtp_password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={hasMailPassword ? "已保存，留空保持不变" : ""}
+            />
+            <small className="admin-settings-note">
+              出于安全考虑不回显，留空时沿用已保存的值
+            </small>
+          </label>
+          <label className="admin-field">
+            <span>发件人名称</span>
+            <input
+              className="input"
+              name="mail.from_name"
+              placeholder="BirdNav"
+              defaultValue={currentOptions["mail.from_name"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>发件人地址</span>
+            <input
+              className="input"
+              name="mail.from_address"
+              placeholder="noreply@example.com，留空时使用 SMTP 用户名"
+              defaultValue={currentOptions["mail.from_address"]}
+            />
+          </label>
+          <label className="admin-field lg:col-span-2">
+            <span>测试收件地址</span>
+            <input
+              className="input"
+              name="to"
+              placeholder="you@example.com"
+            />
+            <small className="admin-settings-note">
+              仅「发送测试邮件」使用
+            </small>
+          </label>
+          <div className="admin-settings-submit-actions lg:col-span-2">
+            <SubmitButton
+              className="button-secondary"
+              name="intent"
+              value="verify"
+              loadingText="验证中..."
+            >
+              验证 SMTP 连接
+            </SubmitButton>
+            <SubmitButton
+              className="button-secondary"
+              name="intent"
+              value="test"
+              loadingText="发送中..."
+            >
+              发送测试邮件
+            </SubmitButton>
+          </div>
+        </div>
+      ),
+    },
+    {
       id: "nav",
       label: "顶部导航",
       hint: "自定义菜单",
@@ -193,7 +309,7 @@ export default async function AdminOptionsPage({
 
       <AdminFeedback success={successMessage} error={errorMessage} />
 
-      <form action={updateOptionsAction} className="admin-settings-shell">
+      <form action={saveOptionsAction} className="admin-settings-shell">
         <input
           type="hidden"
           name="site.click_behavior"
@@ -201,9 +317,14 @@ export default async function AdminOptionsPage({
         />
         <AdminSettingsTabs tabs={tabs} initialTab={params.tab} />
         <div className="admin-settings-submit-actions">
-          <button className="button-primary" type="submit">
+          <SubmitButton
+            className="button-primary"
+            name="intent"
+            value="save"
+            loadingText="保存中..."
+          >
             保存配置
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </>

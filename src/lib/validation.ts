@@ -174,6 +174,57 @@ export const optionsSchema = z.object({
   }
 });
 
+const mailAddressPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const mailSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    host: z.string().trim().max(190, "SMTP 服务器地址过长。"),
+    port: z.union([
+      z.coerce.number().int("SMTP 端口必须是整数。").min(1, "SMTP 端口必须在 1-65535 之间。").max(65535, "SMTP 端口必须在 1-65535 之间。"),
+      // 未启用时允许留空。
+      z.literal("").transform(() => 465),
+    ]),
+    secure: z.boolean(),
+    user: z.string().trim().max(190, "SMTP 用户名过长。"),
+    password: z.string().max(255, "SMTP 密码过长。"),
+    fromName: z.string().trim().max(80, "发件人名称过长。"),
+    fromAddress: z.string().trim().max(190, "发件人地址过长。"),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.enabled) {
+      return;
+    }
+
+    if (!value.host) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["host"],
+        message: "启用邮件发送时必须填写 SMTP 服务器地址。",
+      });
+    }
+
+    if (!value.fromAddress) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fromAddress"],
+        message: "启用邮件发送时必须填写发件人地址。",
+      });
+    } else if (!mailAddressPattern.test(value.fromAddress)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fromAddress"],
+        message: "发件人地址格式不正确。",
+      });
+    }
+
+    // 密码留空表示沿用已保存的值，因此这里不强制要求填写。
+  });
+
+export const mailTestSchema = z.object({
+  to: z.string().trim().min(1, "请输入测试收件地址。").max(190, "收件地址过长。").regex(mailAddressPattern, "收件地址格式不正确。"),
+});
+
 export const themeRouteSchema = z.object({
   theme: z.enum(["dark", "light"]),
   redirectTo: z.string().trim().default("/"),
@@ -256,6 +307,25 @@ export function parseOptionsForm(formData: FormData) {
     footerCopyright: formData.get("footer.copyright"),
     footerLinks: formData.get("footer.links"),
     navLinks: formData.get("nav.links"),
+  });
+}
+
+export function parseMailSettings(formData: FormData) {
+  return mailSettingsSchema.safeParse({
+    enabled: formData.get("mail.enabled") === "on",
+    host: formData.get("mail.smtp_host") ?? "",
+    port: formData.get("mail.smtp_port") ?? "",
+    secure: formData.get("mail.smtp_secure") === "on",
+    user: formData.get("mail.smtp_user") ?? "",
+    password: formData.get("mail.smtp_password") ?? "",
+    fromName: formData.get("mail.from_name") ?? "",
+    fromAddress: formData.get("mail.from_address") ?? "",
+  });
+}
+
+export function parseMailTestForm(formData: FormData) {
+  return mailTestSchema.safeParse({
+    to: formData.get("to"),
   });
 }
 

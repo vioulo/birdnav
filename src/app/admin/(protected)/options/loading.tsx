@@ -14,7 +14,7 @@ export default function OptionsLoading() {
           <div className="admin-settings-board">
             <div className="admin-settings-board-head">
               <div className="admin-settings-tabs" aria-hidden="true">
-                {Array.from({ length: 4 }).map((_, i) => (
+                {Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
                     className="admin-settings-tab"

@@ -18,6 +18,14 @@ export const defaultOptions = {
   "home.featured_limit": "12",
   "footer.copyright": "© 2026 BirdNav. All rights reserved.",
   "footer.links": "OpenAI|https://openai.com\nGitHub|https://github.com",
+  "mail.enabled": "false",
+  "mail.smtp_host": "",
+  "mail.smtp_port": "465",
+  "mail.smtp_secure": "true",
+  "mail.smtp_user": "",
+  "mail.smtp_password": "",
+  "mail.from_name": "",
+  "mail.from_address": "",
 } as const;
 
 export type SiteClickBehavior = "detail" | "direct";
