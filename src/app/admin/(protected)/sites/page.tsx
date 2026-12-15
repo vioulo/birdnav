@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronUp, SquarePen, X } from "lucide-react";
 
 import {
   bulkImportSitesAction,
@@ -157,7 +157,7 @@ export default async function AdminSitesPage({
               <option value="published">已发布</option>
               <option value="hidden">已隐藏</option>
             </select>
-            <button className="button-secondary" type="submit">
+            <button className="button-primary" type="submit">
               筛选
             </button>
             {activeFilterCount ? (
@@ -179,7 +179,7 @@ export default async function AdminSitesPage({
         <div className="admin-record-list">
           {sites.length ? (
             sites.map((site) => (
-              <details key={site.id} className="admin-record">
+              <details key={site.id} name="site-record" className="admin-record">
                 <summary className="admin-record-summary is-site-row">
                   <span className="admin-site-icon" aria-hidden="true">
                     <SiteIcon
@@ -212,6 +212,10 @@ export default async function AdminSitesPage({
                   </span>
                   <span className={`admin-status-pill ${site.isPublished ? "is-on" : "is-off"}`}>
                     {site.isPublished ? "已发布" : "已隐藏"}
+                  </span>
+                  <span className="admin-record-toggle" aria-hidden="true">
+                    <SquarePen className="admin-record-toggle-icon is-edit" />
+                    <ChevronUp className="admin-record-toggle-icon is-collapse" />
                   </span>
                 </summary>
 
