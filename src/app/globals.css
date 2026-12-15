@@ -2567,14 +2567,95 @@ html[data-theme-canvas="running"] *::after {
   color: var(--color-muted);
 }
 
+.pager-meta strong {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.pager-sep {
+  margin: 0 6px;
+}
+
 .pager-links {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
-.pager-link.is-disabled {
-  pointer-events: none;
+.pager-page {
+  display: inline-flex;
+  min-width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--color-muted);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pager-page:hover {
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.pager-page.is-current {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.pager-ellipsis {
+  padding: 0 2px;
+  color: var(--color-muted);
+}
+
+.pager-arrow {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: min(var(--ui-radius), 4px);
+  color: var(--color-muted);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pager-arrow:hover {
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.pager-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pager-arrow.is-disabled {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.pager-jump {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+.pager-jump-input {
+  width: 64px;
+  min-height: 32px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.pager-jump .button-secondary {
+  min-height: 32px;
 }
 
 .modal-overlay {

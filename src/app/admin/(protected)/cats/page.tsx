@@ -17,6 +17,7 @@ import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
+import { Pagination } from "@/components/pagination";
 import { SubmitButton } from "@/components/submit-button";
 import { prisma } from "@/lib/prisma";
 import { dateTimeFormatter } from "@/lib/utils";
@@ -66,13 +67,6 @@ export default async function AdminCategoriesPage({
         eyebrow="分类管理"
         title="分类列表"
         description="维护前台筛选入口与链接色块，让分类结构保持清晰可控。"
-        meta={
-          <>
-            <span>共 {total} 个分类</span>
-            <span>第 {page}/{totalPages} 页</span>
-            {keyword ? <span>筛选：{keyword}</span> : <span>全部记录</span>}
-          </>
-        }
         actions={
           <Link className="button-primary" href={buildCatsModalHref(page, keyword)}>
             新建分类
@@ -199,35 +193,12 @@ export default async function AdminCategoriesPage({
             <div className="empty-state">还没有分类，先创建一个分组。</div>
           )}
         </div>
-        {totalPages > 1 ? (
-          <div className="pager">
-            <p className="pager-meta">
-              显示 {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} / {total}
-            </p>
-            <div className="pager-links">
-              <Link
-                className={`button-secondary pager-link ${page <= 1 ? "is-disabled" : ""}`}
-                href={page > 1 ? buildCatsHref(page - 1, keyword) : buildCatsHref(1, keyword)}
-                aria-disabled={page <= 1}
-                tabIndex={page <= 1 ? -1 : undefined}
-              >
-                上一页
-              </Link>
-              <Link
-                className={`button-secondary pager-link ${page >= totalPages ? "is-disabled" : ""}`}
-                href={
-                  page < totalPages
-                    ? buildCatsHref(page + 1, keyword)
-                    : buildCatsHref(totalPages, keyword)
-                }
-                aria-disabled={page >= totalPages}
-                tabIndex={page >= totalPages ? -1 : undefined}
-              >
-                下一页
-              </Link>
-            </div>
-          </div>
-        ) : null}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          hrefFor={(target) => buildCatsHref(target, keyword)}
+        />
       </section>
 
       {isCreateModalOpen ? (

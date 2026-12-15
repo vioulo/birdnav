@@ -24,6 +24,7 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { Checkbox } from "@/components/checkbox";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
+import { Pagination } from "@/components/pagination";
 import { SiteIcon } from "@/components/site-icon";
 import {
   SiteSelectAll,
@@ -100,13 +101,6 @@ export default async function AdminSitesPage({
         eyebrow="站点管理"
         title="站点列表"
         description="维护导航站点、分类与展示状态，展开行即可就地编辑。"
-        meta={
-          <>
-            <span>共 {total} 个站点</span>
-            <span>第 {page}/{totalPages} 页</span>
-            {activeFilterCount ? <span>{activeFilterCount} 个筛选</span> : <span>全部记录</span>}
-          </>
-        }
         actions={
           <div className="list-actions">
             <Link className="button-primary" href={buildSitesBulkModalHref(page, filters)}>
@@ -338,35 +332,12 @@ export default async function AdminSitesPage({
             </div>
           )}
         </div>
-        {totalPages > 1 ? (
-          <div className="pager">
-            <p className="pager-meta">
-              显示 {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} / {total}
-            </p>
-            <div className="pager-links">
-              <Link
-                className={`button-secondary pager-link ${page <= 1 ? "is-disabled" : ""}`}
-                href={page > 1 ? buildSitesHref(page - 1, filters) : buildSitesHref(1, filters)}
-                aria-disabled={page <= 1}
-                tabIndex={page <= 1 ? -1 : undefined}
-              >
-                上一页
-              </Link>
-              <Link
-                className={`button-secondary pager-link ${page >= totalPages ? "is-disabled" : ""}`}
-                href={
-                  page < totalPages
-                    ? buildSitesHref(page + 1, filters)
-                    : buildSitesHref(totalPages, filters)
-                }
-                aria-disabled={page >= totalPages}
-                tabIndex={page >= totalPages ? -1 : undefined}
-              >
-                下一页
-              </Link>
-            </div>
-          </div>
-        ) : null}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          hrefFor={(target) => buildSitesHref(target, filters)}
+        />
         </SiteSelectionProvider>
       </section>
 

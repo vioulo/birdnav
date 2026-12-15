@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { Pagination } from "@/components/pagination";
 import { prisma } from "@/lib/prisma";
 
 const PAGE_SIZE = 20;
@@ -42,12 +41,6 @@ export default async function AdminLogsPage({
         eyebrow="Audit Logs"
         title="操作日志"
         description="追踪后台关键变更，方便回看内容和账户操作。"
-        meta={
-          <>
-            <span>total {total}</span>
-            <span>page {page}/{totalPages}</span>
-          </>
-        }
       />
 
       <section className="list-shell">
@@ -79,31 +72,12 @@ export default async function AdminLogsPage({
             </div>
           ))}
         </div>
-        {totalPages > 1 ? (
-          <div className="pager">
-            <p className="pager-meta">
-              显示 {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} / {total}
-            </p>
-            <div className="pager-links">
-              <Link
-                className={`button-secondary pager-link ${page <= 1 ? "is-disabled" : ""}`}
-                href={page > 1 ? buildLogsHref(page - 1) : buildLogsHref(1)}
-                aria-disabled={page <= 1}
-                tabIndex={page <= 1 ? -1 : undefined}
-              >
-                上一页
-              </Link>
-              <Link
-                className={`button-secondary pager-link ${page >= totalPages ? "is-disabled" : ""}`}
-                href={page < totalPages ? buildLogsHref(page + 1) : buildLogsHref(totalPages)}
-                aria-disabled={page >= totalPages}
-                tabIndex={page >= totalPages ? -1 : undefined}
-              >
-                下一页
-              </Link>
-            </div>
-          </div>
-        ) : null}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          hrefFor={buildLogsHref}
+        />
       </section>
     </>
   );
