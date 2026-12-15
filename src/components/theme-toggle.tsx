@@ -19,7 +19,6 @@ type CanvasCell = {
   delay: number;
   releaseDelay: number;
   color: string;
-  lineColor: string;
 };
 
 type CanvasFrame = {
@@ -28,10 +27,9 @@ type CanvasFrame = {
   maxRevealDelay: number;
 };
 
-type ThemePalette = {
-  fill: string;
-  line: string;
-};
+function getThemeFill(nextTheme: ThemeMode) {
+  return nextTheme === "light" ? "#f7f7f7" : "#161f2a";
+}
 
 function applyTheme(nextTheme: ThemeMode) {
   document.documentElement.dataset.theme = nextTheme;
@@ -55,20 +53,6 @@ function easeOutCubic(value: number) {
 
 function easeInCubic(value: number) {
   return value * value * value;
-}
-
-function getThemePalette(nextTheme: ThemeMode): ThemePalette {
-  if (nextTheme === "light") {
-    return {
-      fill: "#f7f7f7",
-      line: "rgba(17, 17, 17, 0.1)",
-    };
-  }
-
-  return {
-    fill: "#161f2a",
-    line: "rgba(166, 187, 216, 0.16)",
-  };
 }
 
 function prepareCanvas(canvas: HTMLCanvasElement) {
@@ -95,8 +79,8 @@ function buildCanvasFrame(
   nextTheme: ThemeMode,
   origin: { x: number; y: number },
 ): CanvasFrame {
-  const palette = getThemePalette(nextTheme);
-  const tileSize = window.innerWidth < 720 ? 18 : 22;
+  const fill = getThemeFill(nextTheme);
+  const tileSize = window.innerWidth < 720 ? 24 : 28;
   const cols = Math.max(12, Math.ceil(window.innerWidth / tileSize));
   const rows = Math.max(12, Math.ceil(window.innerHeight / tileSize));
   const tileWidth = window.innerWidth / cols;
@@ -136,8 +120,7 @@ function buildCanvasFrame(
         height: tileHeight,
         delay,
         releaseDelay,
-        color: palette.fill,
-        lineColor: palette.line,
+        color: fill,
       });
     }
   }
@@ -172,10 +155,6 @@ function drawCell(
   context.globalAlpha = opacity;
   context.fillStyle = cell.color;
   context.fillRect(x, y, width, height);
-
-  context.globalAlpha = opacity * 0.45;
-  context.strokeStyle = cell.lineColor;
-  context.strokeRect(x + 0.5, y + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
 }
 
 function renderCanvasPhase(
