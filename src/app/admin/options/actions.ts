@@ -15,6 +15,7 @@ function revalidateOptionAdminPaths() {
 
 export async function updateOptionsAction(formData: FormData) {
   const admin = await requireAdmin();
+  const tab = String(formData.get("tab") || "");
   const parsed = parseOptionsForm(formData);
 
   if (!parsed.success) {
@@ -22,6 +23,7 @@ export async function updateOptionsAction(formData: FormData) {
       buildOptionsFeedbackHref(
         "error",
         parsed.error.issues[0]?.message || "配置内容无效。",
+        tab,
       ),
     );
   }
@@ -60,5 +62,5 @@ export async function updateOptionsAction(formData: FormData) {
   });
 
   revalidateOptionAdminPaths();
-  redirect(buildOptionsFeedbackHref("success", "配置保存成功。"));
+  redirect(buildOptionsFeedbackHref("success", "配置保存成功。", tab));
 }

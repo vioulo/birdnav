@@ -1,8 +1,17 @@
 import { defaultOptions } from "@/lib/options";
 
-export function buildOptionsFeedbackHref(type: "success" | "error", message: string) {
+export function buildOptionsFeedbackHref(
+  type: "success" | "error",
+  message: string,
+  tab?: string,
+) {
   const searchParams = new URLSearchParams();
   searchParams.set(type, message);
+
+  if (tab && /^[a-z]{1,20}$/.test(tab)) {
+    searchParams.set("tab", tab);
+  }
+
   return `/admin/options?${searchParams.toString()}`;
 }
 
