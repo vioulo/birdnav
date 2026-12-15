@@ -1935,6 +1935,7 @@ html[data-theme-canvas="running"] *::after {
   color: var(--color-ink);
   font-weight: 720;
   box-shadow: inset 0 -2px 0 var(--color-accent);
+  border-radius: 0 !important;
 }
 
 .admin-settings-board-hint {
