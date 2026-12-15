@@ -50,18 +50,14 @@ export function DataTableLoading({
       <div className="admin-record-list" aria-busy="true" aria-label="加载中">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className={`admin-skeleton-row ${gridClass}`}>
+            {variant === "sites" ? (
+              <span className="admin-skeleton admin-skeleton-check" />
+            ) : null}
             <span className="admin-skeleton admin-skeleton-icon" />
             <span className="admin-skeleton admin-skeleton-text" />
-            <span className="admin-skeleton admin-skeleton-badge" />
-            <span className="admin-skeleton admin-skeleton-badge" />
-            {variant === "sites" ? (
-              <span className="admin-skeleton admin-skeleton-badge" />
-            ) : (
-              <>
-                <span className="admin-skeleton admin-skeleton-badge" />
-                <span className="admin-skeleton admin-skeleton-badge" />
-              </>
-            )}
+            {Array.from({ length: variant === "sites" ? 6 : 4 }).map((_, cell) => (
+              <span key={cell} className="admin-skeleton admin-skeleton-badge" />
+            ))}
             <span className="admin-skeleton admin-skeleton-actions" />
           </div>
         ))}

@@ -19,15 +19,7 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
 import { SubmitButton } from "@/components/submit-button";
 import { prisma } from "@/lib/prisma";
-
-const dateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
+import { dateTimeFormatter } from "@/lib/utils";
 
 export default async function AdminCategoriesPage({
   searchParams,
