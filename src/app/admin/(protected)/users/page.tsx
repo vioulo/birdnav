@@ -4,8 +4,7 @@ import { ChevronUp, SquarePen, X } from "lucide-react";
 import {
   createUserAction,
   resetUserPasswordAction,
-  updateUserRoleAction,
-  updateUserStatusAction,
+  updateUserAccountAction,
 } from "@/app/admin/users/actions";
 import {
   PAGE_SIZE,
@@ -72,11 +71,6 @@ export default async function AdminUsersPage({
         status: true,
         createdAt: true,
         updatedAt: true,
-        _count: {
-          select: {
-            sessions: true,
-          },
-        },
       },
       skip,
       take: PAGE_SIZE,
@@ -121,11 +115,10 @@ export default async function AdminUsersPage({
             ) : null}
           </form>
         </div>
-        <div className="admin-data-table-columns is-cat-table">
+        <div className="admin-data-table-columns is-user-table">
           <span>角色</span>
           <span>用户名 / 邮箱</span>
           <span>状态</span>
-          <span>会话</span>
           <span>创建时间</span>
           <span>更新时间</span>
           <span>操作</span>
@@ -137,12 +130,10 @@ export default async function AdminUsersPage({
 
               return (
                 <details key={user.id} name="user-record" className="admin-record">
-                  <summary className="admin-record-summary is-cat-row">
+                  <summary className="admin-record-summary is-user-row">
                     <span className="admin-status-pill is-on">{roleLabels[user.role]}</span>
                     <span className="admin-record-main">
-                      <Link className="admin-text-link" href={`/admin/users/${user.id}`}>
-                        <strong>{user.username}</strong>
-                      </Link>
+                      <strong>{user.username}</strong>
                       <span>{user.email ?? "未绑定邮箱"}</span>
                     </span>
                     <span
@@ -150,7 +141,6 @@ export default async function AdminUsersPage({
                     >
                       {statusLabels[user.status]}
                     </span>
-                    <span className="admin-table-cell">会话 {user._count.sessions}</span>
                     <span className="admin-table-cell" data-label="创建">
                       {dateTimeFormatter.format(user.createdAt)}
                     </span>
@@ -164,56 +154,39 @@ export default async function AdminUsersPage({
                   </summary>
 
                   <div className="admin-record-editor is-cat-editor">
-                    {isSelf ? (
-                      <p className="text-sm">这是当前登录账号：不能在后台修改自己的角色或状态。</p>
-                    ) : (
-                      <>
-                        <form action={updateUserRoleAction} className="admin-edit-grid is-cat-editor">
-                          <input type="hidden" name="userId" value={user.id} />
-                          <input type="hidden" name="page" value={page} />
-                          <input type="hidden" name="q" value={keyword} />
-                          <label className="admin-field">
-                            <span>角色</span>
-                            <select className="input" name="role" defaultValue={user.role}>
-                              {USER_ROLES.map((role) => (
-                                <option key={role} value={role}>
-                                  {roleLabels[role]}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <div className="admin-record-actions">
-                            <div className="list-actions">
-                              <SubmitButton className="button-secondary" loadingText="保存中...">
-                                保存角色
-                              </SubmitButton>
-                            </div>
+                    {isSelf ? null : (
+                      <form action={updateUserAccountAction} className="admin-edit-grid is-cat-editor">
+                        <input type="hidden" name="userId" value={user.id} />
+                        <input type="hidden" name="page" value={page} />
+                        <input type="hidden" name="q" value={keyword} />
+                        <label className="admin-field">
+                          <span>角色</span>
+                          <select className="input" name="role" defaultValue={user.role}>
+                            {USER_ROLES.map((role) => (
+                              <option key={role} value={role}>
+                                {roleLabels[role]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="admin-field">
+                          <span>状态</span>
+                          <select className="input" name="status" defaultValue={user.status}>
+                            {USER_STATUSES.map((status) => (
+                              <option key={status} value={status}>
+                                {statusLabels[status]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <div className="admin-record-actions">
+                          <div className="list-actions">
+                            <SubmitButton className="button-secondary" loadingText="保存中...">
+                              保存
+                            </SubmitButton>
                           </div>
-                        </form>
-
-                        <form action={updateUserStatusAction} className="admin-edit-grid is-cat-editor">
-                          <input type="hidden" name="userId" value={user.id} />
-                          <input type="hidden" name="page" value={page} />
-                          <input type="hidden" name="q" value={keyword} />
-                          <label className="admin-field">
-                            <span>状态</span>
-                            <select className="input" name="status" defaultValue={user.status}>
-                              {USER_STATUSES.map((status) => (
-                                <option key={status} value={status}>
-                                  {statusLabels[status]}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <div className="admin-record-actions">
-                            <div className="list-actions">
-                              <SubmitButton className="button-secondary" loadingText="保存中...">
-                                保存状态
-                              </SubmitButton>
-                            </div>
-                          </div>
-                        </form>
-                      </>
+                        </div>
+                      </form>
                     )}
 
                     <form action={resetUserPasswordAction} className="admin-edit-grid is-cat-editor">

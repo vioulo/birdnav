@@ -107,15 +107,9 @@ export const userCreateSchema = z.object({
   q: z.string().trim().max(120).optional(),
 });
 
-export const userRoleUpdateSchema = z.object({
+export const userAccountUpdateSchema = z.object({
   userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
   role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
-  page: z.coerce.number().int().min(1).optional(),
-  q: z.string().trim().max(120).optional(),
-});
-
-export const userStatusUpdateSchema = z.object({
-  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
   status: z.enum(["ACTIVE", "SUSPENDED", "DELETED"], { message: "状态无效。" }),
   page: z.coerce.number().int().min(1).optional(),
   q: z.string().trim().max(120).optional(),
@@ -382,18 +376,10 @@ export function parseUserCreateForm(formData: FormData) {
   });
 }
 
-export function parseUserRoleUpdateForm(formData: FormData) {
-  return userRoleUpdateSchema.safeParse({
+export function parseUserAccountUpdateForm(formData: FormData) {
+  return userAccountUpdateSchema.safeParse({
     userId: formData.get("userId"),
     role: formData.get("role"),
-    page: formData.get("page"),
-    q: formData.get("q"),
-  });
-}
-
-export function parseUserStatusUpdateForm(formData: FormData) {
-  return userStatusUpdateSchema.safeParse({
-    userId: formData.get("userId"),
     status: formData.get("status"),
     page: formData.get("page"),
     q: formData.get("q"),

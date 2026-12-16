@@ -66,45 +66,20 @@ export async function createAdminUser(params: {
   return user;
 }
 
-export async function updateAdminUserRole(params: {
+export async function updateAdminUserAccount(params: {
   adminId: number;
   userId: number;
   role: UserRole;
-}) {
-  if (params.adminId === params.userId) {
-    throw new Error("不能修改自己的角色。");
-  }
-
-  const user = await prisma.user.update({
-    where: { id: params.userId },
-    data: { role: params.role },
-  });
-
-  await recordAuditLog({
-    userId: params.adminId,
-    action: "user.role.update",
-    targetType: "user",
-    targetId: user.id,
-    summary: `修改用户 ${user.username} 的角色为 ${user.role}`,
-    payload: { role: user.role },
-  });
-
-  return user;
-}
-
-export async function updateAdminUserStatus(params: {
-  adminId: number;
-  userId: number;
   status: UserStatus;
 }) {
   if (params.adminId === params.userId) {
-    throw new Error("不能修改自己的状态。");
+    throw new Error("不能修改自己的角色或状态。");
   }
 
   const user = await prisma.$transaction(async (tx) => {
     const updated = await tx.user.update({
       where: { id: params.userId },
-      data: { status: params.status },
+      data: { role: params.role, status: params.status },
     });
 
     if (params.status !== "ACTIVE") {
@@ -119,11 +94,11 @@ export async function updateAdminUserStatus(params: {
 
   await recordAuditLog({
     userId: params.adminId,
-    action: "user.status.update",
+    action: "user.account.update",
     targetType: "user",
     targetId: user.id,
-    summary: `修改用户 ${user.username} 的状态为 ${user.status}`,
-    payload: { status: user.status },
+    summary: `修改用户 ${user.username}：角色 ${user.role}，状态 ${user.status}`,
+    payload: { role: user.role, status: user.status },
   });
 
   return user;

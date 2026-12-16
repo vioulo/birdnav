@@ -13,9 +13,6 @@ export type UserRow = {
   status: UserStatus;
   createdAt: Date;
   updatedAt: Date;
-  _count: {
-    sessions: number;
-  };
 };
 
 export function buildUsersHref(page: number, keyword = "") {

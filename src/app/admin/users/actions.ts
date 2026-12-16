@@ -6,17 +6,15 @@ import { redirect } from "next/navigation";
 import { buildUsersFeedbackHref } from "@/app/admin/users/schema";
 import { requireAdmin } from "@/lib/auth";
 import {
+  parseUserAccountUpdateForm,
   parseUserCreateForm,
   parseUserPasswordResetForm,
-  parseUserRoleUpdateForm,
-  parseUserStatusUpdateForm,
 } from "@/lib/validation";
 import {
   createAdminUser,
   getUserActionErrorMessage,
   resetAdminUserPassword,
-  updateAdminUserRole,
-  updateAdminUserStatus,
+  updateAdminUserAccount,
 } from "@/services/users/user-admin-service";
 
 function revalidateUserAdminPaths() {
@@ -58,10 +56,10 @@ export async function createUserAction(formData: FormData) {
   redirect(buildUsersFeedbackHref(page, "success", "用户已创建。", keyword));
 }
 
-export async function updateUserRoleAction(formData: FormData) {
+export async function updateUserAccountAction(formData: FormData) {
   const admin = await requireAdmin();
   const { page, keyword } = readPageAndKeyword(formData);
-  const parsed = parseUserRoleUpdateForm(formData);
+  const parsed = parseUserAccountUpdateForm(formData);
 
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message || "参数无效。";
@@ -69,43 +67,19 @@ export async function updateUserRoleAction(formData: FormData) {
   }
 
   try {
-    await updateAdminUserRole({
+    await updateAdminUserAccount({
       adminId: admin.id,
       userId: parsed.data.userId,
       role: parsed.data.role,
-    });
-  } catch (error) {
-    const message = getUserActionErrorMessage(error, "角色更新失败。");
-    redirect(buildUsersFeedbackHref(page, "error", message, keyword));
-  }
-
-  revalidateUserAdminPaths();
-  redirect(buildUsersFeedbackHref(page, "success", "角色更新成功。", keyword));
-}
-
-export async function updateUserStatusAction(formData: FormData) {
-  const admin = await requireAdmin();
-  const { page, keyword } = readPageAndKeyword(formData);
-  const parsed = parseUserStatusUpdateForm(formData);
-
-  if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message || "参数无效。";
-    redirect(buildUsersFeedbackHref(page, "error", message, keyword));
-  }
-
-  try {
-    await updateAdminUserStatus({
-      adminId: admin.id,
-      userId: parsed.data.userId,
       status: parsed.data.status,
     });
   } catch (error) {
-    const message = getUserActionErrorMessage(error, "状态更新失败。");
+    const message = getUserActionErrorMessage(error, "保存失败。");
     redirect(buildUsersFeedbackHref(page, "error", message, keyword));
   }
 
   revalidateUserAdminPaths();
-  redirect(buildUsersFeedbackHref(page, "success", "状态更新成功。", keyword));
+  redirect(buildUsersFeedbackHref(page, "success", "用户信息已保存。", keyword));
 }
 
 export async function resetUserPasswordAction(formData: FormData) {

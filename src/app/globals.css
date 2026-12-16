@@ -2070,6 +2070,25 @@ html[data-theme-canvas="running"] *::after {
     50px;
 }
 
+/* Users: the role pill needs room for the longest label (管理员) so it never
+   touches the identity column next to it. */
+.admin-data-table-columns.is-user-table,
+.admin-record-summary.is-user-row {
+  grid-template-columns:
+    minmax(88px, auto)
+    minmax(140px, 1.4fr)
+    minmax(84px, 0.6fr)
+    minmax(100px, 0.9fr)
+    minmax(100px, 0.9fr)
+    50px;
+  column-gap: 16px;
+}
+
+.admin-record-summary.is-user-row > .admin-status-pill {
+  justify-self: start;
+  white-space: nowrap;
+}
+
 .admin-data-table-columns span:last-child {
   text-align: right;
 }
@@ -3150,7 +3169,8 @@ html[data-theme-canvas="running"] *::after {
 
   .admin-record-summary,
   .admin-record-summary.is-site-row,
-  .admin-record-summary.is-cat-row {
+  .admin-record-summary.is-cat-row,
+  .admin-record-summary.is-user-row {
     grid-template-columns: 34px minmax(0, 1fr);
   }
 
