@@ -97,6 +97,11 @@ export default async function SiteDetailPage({
         initialTheme={themeMode}
         redirectTo={`/site/${site.slug}`}
         navLinks={navLinks}
+        currentUser={viewer}
+        actions={[
+          { label: "登录", href: `/login?next=${encodeURIComponent(`/site/${site.slug}`)}` },
+          { label: "注册", href: "/register", strong: true },
+        ]}
       />
 
       <main className="site-main detail-main" style={detailStyle}>

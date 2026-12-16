@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -39,13 +40,15 @@ export default async function ResetPasswordPage({
 }) {
   const params = await searchParams;
   const token = params.token?.trim() || "";
-  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks] = await Promise.all([
-    getOptionValue("site.title"),
-    getOptionValue("footer.copyright"),
-    getOptionValue("footer.links"),
-    getThemeMode(),
-    getHeaderNavLinks(),
-  ]);
+  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, currentUser] =
+    await Promise.all([
+      getOptionValue("site.title"),
+      getOptionValue("footer.copyright"),
+      getOptionValue("footer.links"),
+      getThemeMode(),
+      getHeaderNavLinks(),
+      getCurrentUser(),
+    ]);
 
   const errorMessage =
     params.error === "password"
@@ -64,6 +67,7 @@ export default async function ResetPasswordPage({
         initialTheme={themeMode}
         redirectTo="/reset-password"
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <main className="site-main">

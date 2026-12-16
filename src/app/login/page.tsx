@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { attemptUserLogin } from "@/lib/auth";
+import { attemptUserLogin, getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -23,7 +23,7 @@ async function handleLogin(formData: FormData) {
   const next = String(formData.get("next") || "");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/me";
   const parsed = loginSchema.safeParse({
-    username: formData.get("email"),
+    username: formData.get("username"),
     password: formData.get("password"),
   });
 
@@ -33,7 +33,7 @@ async function handleLogin(formData: FormData) {
 
   const headerStore = await headers();
   const result = await attemptUserLogin({
-    email: parsed.data.username,
+    identifier: parsed.data.username,
     password: parsed.data.password,
     ipAddress: getClientIpAddress(headerStore),
   });
@@ -55,21 +55,23 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; retryAfter?: string; next?: string }>;
 }) {
   const params = await searchParams;
-  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks] = await Promise.all([
-    getOptionValue("site.title"),
-    getOptionValue("footer.copyright"),
-    getOptionValue("footer.links"),
-    getThemeMode(),
-    getHeaderNavLinks(),
-  ]);
+  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, currentUser] =
+    await Promise.all([
+      getOptionValue("site.title"),
+      getOptionValue("footer.copyright"),
+      getOptionValue("footer.links"),
+      getThemeMode(),
+      getHeaderNavLinks(),
+      getCurrentUser(),
+    ]);
   const retryAfterSeconds = Math.max(1, Number(params.retryAfter || "0") || 0);
   const errorMessage =
     params.error === "auth"
-      ? "邮箱或密码不正确。"
+      ? "用户名、邮箱或密码不正确。"
       : params.error === "rate_limited"
         ? `尝试过于频繁，请在 ${retryAfterSeconds || 900} 秒后重试。`
         : params.error === "validation"
-          ? "请完整填写邮箱和密码。"
+          ? "请完整填写用户名/邮箱和密码。"
           : null;
 
   return (
@@ -80,6 +82,7 @@ export default async function LoginPage({
         initialTheme={themeMode}
         redirectTo="/login"
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <main className="site-main">
@@ -89,7 +92,7 @@ export default async function LoginPage({
               <p className="eyebrow">BirdNav</p>
               <h1 className="mt-3 text-2xl font-semibold">登录个人空间</h1>
               <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
-                使用注册邮箱登录，管理你的私有书签与公开导航页。
+                使用用户名或注册邮箱登录，管理你的私有书签与公开导航页。
               </p>
             </div>
             <form action={handleLogin} className="space-y-5 px-8 py-8">
@@ -100,12 +103,12 @@ export default async function LoginPage({
                 </p>
               ) : null}
               <label className="block space-y-2">
-                <span className="text-sm font-medium">邮箱</span>
+                <span className="text-sm font-medium">用户名或邮箱</span>
                 <input
                   className="input"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  name="username"
+                  type="text"
+                  autoComplete="username"
                   required
                 />
               </label>

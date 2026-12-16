@@ -157,6 +157,7 @@ export default async function AccountPage({
         initialTheme={themeMode}
         redirectTo="/account"
         navLinks={navLinks}
+        currentUser={user}
       />
 
       <main className="site-main">

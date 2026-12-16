@@ -300,14 +300,15 @@ export async function attemptAdminLogin(params: {
 }
 
 export async function attemptUserLogin(params: {
-  email: string;
+  identifier: string;
   password: string;
   ipAddress?: string | null;
 }): Promise<LoginResult> {
   const prisma = getPrisma();
-  const email = params.email.trim().toLowerCase();
+  const identifier = params.identifier.trim();
+  const normalizedIdentifier = identifier.toLowerCase();
   const now = new Date();
-  const scopeKeys = buildThrottleKeys(`email:${email}`, params.ipAddress);
+  const scopeKeys = buildThrottleKeys(`user:${normalizedIdentifier}`, params.ipAddress);
   const throttleRecords = await prisma.authThrottle.findMany({
     where: {
       scopeKey: {
@@ -325,8 +326,12 @@ export async function attemptUserLogin(params: {
     };
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email },
+  // The front-office login accepts either a username or the registered email.
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ username: identifier }, { email: normalizedIdentifier }],
+    },
+    orderBy: { id: "asc" },
   });
 
   const isActive = user?.status === "ACTIVE";

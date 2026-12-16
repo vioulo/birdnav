@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -27,13 +28,15 @@ export default async function ForgotPasswordPage({
   searchParams: Promise<{ sent?: string; error?: string }>;
 }) {
   const params = await searchParams;
-  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks] = await Promise.all([
-    getOptionValue("site.title"),
-    getOptionValue("footer.copyright"),
-    getOptionValue("footer.links"),
-    getThemeMode(),
-    getHeaderNavLinks(),
-  ]);
+  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, currentUser] =
+    await Promise.all([
+      getOptionValue("site.title"),
+      getOptionValue("footer.copyright"),
+      getOptionValue("footer.links"),
+      getThemeMode(),
+      getHeaderNavLinks(),
+      getCurrentUser(),
+    ]);
 
   return (
     <div className="flex min-h-screen flex-col text-foreground">
@@ -43,6 +46,7 @@ export default async function ForgotPasswordPage({
         initialTheme={themeMode}
         redirectTo="/forgot-password"
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <main className="site-main">

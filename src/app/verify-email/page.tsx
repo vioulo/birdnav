@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -13,13 +14,15 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const params = await searchParams;
-  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks] = await Promise.all([
-    getOptionValue("site.title"),
-    getOptionValue("footer.copyright"),
-    getOptionValue("footer.links"),
-    getThemeMode(),
-    getHeaderNavLinks(),
-  ]);
+  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, currentUser] =
+    await Promise.all([
+      getOptionValue("site.title"),
+      getOptionValue("footer.copyright"),
+      getOptionValue("footer.links"),
+      getThemeMode(),
+      getHeaderNavLinks(),
+      getCurrentUser(),
+    ]);
   const token = params.token?.trim() || "";
   const verified = token ? await verifyEmailToken(token) : false;
 
@@ -31,6 +34,7 @@ export default async function VerifyEmailPage({
         initialTheme={themeMode}
         redirectTo="/verify-email"
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <main className="site-main">

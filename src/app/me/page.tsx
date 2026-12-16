@@ -130,6 +130,7 @@ export default async function MePage({
         initialTheme={themeMode}
         redirectTo="/me"
         navLinks={navLinks}
+        currentUser={user}
       />
 
       <main className="site-main">

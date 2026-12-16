@@ -116,6 +116,7 @@ export default async function PublicProfilePage({
         initialTheme={themeMode}
         redirectTo={`/u/${slug}`}
         navLinks={navLinks}
+        currentUser={viewer}
       />
 
       <main className="site-main">

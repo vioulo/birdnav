@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -50,7 +51,7 @@ export default async function RegisterPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const params = await searchParams;
-  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, registrationOpen] =
+  const [siteTitle, footerText, footerLinksRaw, themeMode, navLinks, registrationOpen, currentUser] =
     await Promise.all([
       getOptionValue("site.title"),
       getOptionValue("footer.copyright"),
@@ -58,12 +59,13 @@ export default async function RegisterPage({
       getThemeMode(),
       getHeaderNavLinks(),
       getOptionValue("user.registration_open"),
+      getCurrentUser(),
     ]);
 
   if (registrationOpen !== "true") {
     return (
       <div className="flex min-h-screen flex-col text-foreground">
-        <SiteHeader title={siteTitle} meta={["account node", "register"]} initialTheme={themeMode} redirectTo="/register" navLinks={navLinks} />
+        <SiteHeader title={siteTitle} meta={["account node", "register"]} initialTheme={themeMode} redirectTo="/register" navLinks={navLinks} currentUser={currentUser} />
         <main className="site-main">
           <div className="mx-auto w-full max-w-md px-6 py-16">
             <div className="tech-panel-strong px-8 py-8">
@@ -103,6 +105,7 @@ export default async function RegisterPage({
         initialTheme={themeMode}
         redirectTo="/register"
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <main className="site-main">
