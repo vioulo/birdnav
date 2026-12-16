@@ -306,6 +306,10 @@ export function HomeExperience({
         initialTheme={initialTheme}
         redirectTo={redirectTo}
         navLinks={navLinks}
+        actions={[
+          { label: "登录", href: "/login" },
+          { label: "注册", href: "/register", strong: true },
+        ]}
       >
         <SiteApplyDialog
           categories={applyCategories}

@@ -98,6 +98,15 @@ export const publicSiteApplySchema = z.object({
   description: z.string().trim().max(500, "简介不能超过 500 字。").optional().or(z.literal("")),
 });
 
+export const userCreateSchema = z.object({
+  username: z.string().trim().min(2, "用户名至少 2 个字符。").max(64, "用户名过长。"),
+  email: z.string().trim().toLowerCase().email("请输入合法邮箱。").max(191, "邮箱过长。"),
+  password: z.string().min(8, "密码至少需要 8 位。").max(255, "密码过长。"),
+  role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
 export const userRoleUpdateSchema = z.object({
   userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
   role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
@@ -137,6 +146,12 @@ export const optionsSchema = z.object({
     .max(200, "版权信息过长。"),
   footerLinks: z.string().trim().max(4000, "友情链接配置过长。"),
   navLinks: z.string().trim().max(4000, "导航链接配置过长。"),
+  userRegistrationOpen: z.boolean(),
+  userRequireEmailVerification: z.boolean(),
+  userPublicProfiles: z.boolean(),
+  userMaxBookmarks: z.coerce.number().int("书签配额必须是整数。").min(0).max(100000),
+  userMaxCategories: z.coerce.number().int("分类配额必须是整数。").min(0).max(10000),
+  userMaxPublicItems: z.coerce.number().int("公开配额必须是整数。").min(0).max(100000),
 }).superRefine((value, ctx) => {
   const lines = value.footerLinks
     .split("\n")
@@ -328,6 +343,12 @@ export function parseOptionsForm(formData: FormData) {
     footerCopyright: formData.get("footer.copyright"),
     footerLinks: formData.get("footer.links"),
     navLinks: formData.get("nav.links"),
+    userRegistrationOpen: formData.get("user.registration_open") === "on",
+    userRequireEmailVerification: formData.get("user.require_email_verification") === "on",
+    userPublicProfiles: formData.get("user.public_profiles") === "on",
+    userMaxBookmarks: formData.get("user.max_bookmarks"),
+    userMaxCategories: formData.get("user.max_categories"),
+    userMaxPublicItems: formData.get("user.max_public_items"),
   });
 }
 
@@ -347,6 +368,17 @@ export function parseMailSettings(formData: FormData) {
 export function parseMailTestForm(formData: FormData) {
   return mailTestSchema.safeParse({
     to: formData.get("to"),
+  });
+}
+
+export function parseUserCreateForm(formData: FormData) {
+  return userCreateSchema.safeParse({
+    username: formData.get("username"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    role: formData.get("role"),
+    page: formData.get("page"),
+    q: formData.get("q"),
   });
 }
 

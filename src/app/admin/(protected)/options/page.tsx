@@ -21,6 +21,9 @@ export default async function AdminOptionsPage({
   const navLinks = parseNavLinks(currentOptions["nav.links"]);
   const mailEnabled = currentOptions["mail.enabled"] === "true";
   const hasMailPassword = !!currentOptions["mail.smtp_password"];
+  const registrationOpen = currentOptions["user.registration_open"] === "true";
+  const requireEmailVerification = currentOptions["user.require_email_verification"] === "true";
+  const publicProfiles = currentOptions["user.public_profiles"] === "true";
 
   const tabs: SettingsTab[] = [
     {
@@ -257,6 +260,64 @@ export default async function AdminOptionsPage({
               每行格式：名称|链接；支持 http(s) 外链与 / 开头的站内路径
             </small>
           </label>
+        </div>
+      ),
+    },
+    {
+      id: "users",
+      label: "用户系统",
+      hint: registrationOpen ? "注册已开放" : "注册已关闭",
+      content: (
+        <div className="admin-settings-grid">
+          <div className="admin-field lg:col-span-2 flex flex-wrap items-center gap-4">
+            <Checkbox name="user.registration_open" defaultChecked={registrationOpen} label="开放注册" />
+            <Checkbox
+              name="user.require_email_verification"
+              defaultChecked={requireEmailVerification}
+              label="必须邮箱验证"
+            />
+            <Checkbox
+              name="user.public_profiles"
+              defaultChecked={publicProfiles}
+              label="允许公开个人页"
+            />
+          </div>
+          <label className="admin-field">
+            <span>书签配额</span>
+            <input
+              className="input"
+              name="user.max_bookmarks"
+              type="number"
+              min="0"
+              step="1"
+              defaultValue={currentOptions["user.max_bookmarks"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>分类配额</span>
+            <input
+              className="input"
+              name="user.max_categories"
+              type="number"
+              min="0"
+              step="1"
+              defaultValue={currentOptions["user.max_categories"]}
+            />
+          </label>
+          <label className="admin-field">
+            <span>公开条目配额</span>
+            <input
+              className="input"
+              name="user.max_public_items"
+              type="number"
+              min="0"
+              step="1"
+              defaultValue={currentOptions["user.max_public_items"]}
+            />
+          </label>
+          <small className="admin-settings-note lg:col-span-2">
+            配额是每个用户的默认上限；0 表示不允许新增。邮箱验证关闭时，注册后即可登录。
+          </small>
         </div>
       ),
     },

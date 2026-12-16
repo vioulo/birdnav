@@ -6,7 +6,10 @@ import type { Audience, UserRole } from "@prisma/client";
 import { can, hasRole } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
-const SESSION_COOKIE = "birdnav_session";
+const SESSION_COOKIE: Record<Audience, string> = {
+  ADMIN: "birdnav_admin_session",
+  USER: "birdnav_user_session",
+};
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_BLOCK_MS = 15 * 60 * 1000;
@@ -101,6 +104,8 @@ function getBlockedRetryAfterSeconds(
   return retryAfterMs > 0 ? Math.max(1, Math.ceil(retryAfterMs / 1000)) : null;
 }
 
+// Each audience keeps its own cookie so a front-office login never replaces an
+// admin session (or vice versa) in the same browser.
 async function createSession(userId: number, audience: Audience = "ADMIN") {
   const prisma = getPrisma();
   const sessionId = randomBytes(18).toString("hex");
@@ -119,7 +124,7 @@ async function createSession(userId: number, audience: Audience = "ADMIN") {
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, buildSessionCookieValue(sessionId, sessionToken), {
+  cookieStore.set(SESSION_COOKIE[audience], buildSessionCookieValue(sessionId, sessionToken), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -129,9 +134,9 @@ async function createSession(userId: number, audience: Audience = "ADMIN") {
   });
 }
 
-async function getCurrentSessionPayload() {
+async function getCurrentSessionPayload(audience: Audience = "ADMIN") {
   const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionCookie = cookieStore.get(SESSION_COOKIE[audience])?.value;
 
   if (!sessionCookie) {
     return null;
@@ -294,9 +299,68 @@ export async function attemptAdminLogin(params: {
   };
 }
 
-export async function logoutAdmin() {
+export async function attemptUserLogin(params: {
+  email: string;
+  password: string;
+  ipAddress?: string | null;
+}): Promise<LoginResult> {
   const prisma = getPrisma();
-  const sessionPayload = await getCurrentSessionPayload();
+  const email = params.email.trim().toLowerCase();
+  const now = new Date();
+  const scopeKeys = buildThrottleKeys(`email:${email}`, params.ipAddress);
+  const throttleRecords = await prisma.authThrottle.findMany({
+    where: {
+      scopeKey: {
+        in: scopeKeys,
+      },
+    },
+  });
+  const retryAfterSeconds = getBlockedRetryAfterSeconds(throttleRecords, now);
+
+  if (retryAfterSeconds) {
+    return {
+      ok: false,
+      code: "rate_limited",
+      retryAfterSeconds,
+    };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  const isActive = user?.status === "ACTIVE";
+
+  if (!user || !isActive || !verifyPassword(params.password, user.passwordHash)) {
+    const blockedAfterFailureSeconds = await recordFailedLoginAttempt(scopeKeys, throttleRecords, now);
+
+    return blockedAfterFailureSeconds
+      ? {
+          ok: false,
+          code: "rate_limited",
+          retryAfterSeconds: blockedAfterFailureSeconds,
+          userId: user?.id,
+        }
+      : {
+          ok: false,
+          code: "invalid_credentials",
+          userId: user?.id,
+        };
+  }
+
+  await clearThrottleScopes(scopeKeys);
+  await createSession(user.id, "USER");
+
+  return {
+    ok: true,
+    userId: user.id,
+    username: user.username,
+  };
+}
+
+export async function logoutSession(audience: Audience = "USER") {
+  const prisma = getPrisma();
+  const sessionPayload = await getCurrentSessionPayload(audience);
 
   if (sessionPayload) {
     await prisma.session.updateMany({
@@ -311,12 +375,16 @@ export async function logoutAdmin() {
   }
 
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete(SESSION_COOKIE[audience]);
+}
+
+export async function logoutAdmin() {
+  await logoutSession("ADMIN");
 }
 
 export async function getCurrentAdminContext(): Promise<CurrentAdminContext | null> {
   const prisma = getPrisma();
-  const sessionPayload = await getCurrentSessionPayload();
+  const sessionPayload = await getCurrentSessionPayload("ADMIN");
 
   if (!sessionPayload) {
     return null;
@@ -370,13 +438,45 @@ export async function getCurrentAdmin() {
 }
 
 export async function getCurrentUserContext(): Promise<CurrentSessionContext | null> {
-  const context = await getCurrentAdminContext();
+  const prisma = getPrisma();
+  const sessionPayload = await getCurrentSessionPayload("USER");
 
-  if (!context) {
+  if (!sessionPayload) {
     return null;
   }
 
-  return { user: context.admin, sessionId: context.sessionId };
+  const session = await prisma.session.findUnique({
+    where: { id: sessionPayload.sessionId },
+    select: {
+      id: true,
+      tokenHash: true,
+      expiresAt: true,
+      revokedAt: true,
+      user: {
+        select: {
+          id: true,
+          username: true,
+          role: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  if (
+    !session ||
+    session.revokedAt ||
+    session.expiresAt <= new Date() ||
+    session.user.status !== "ACTIVE"
+  ) {
+    return null;
+  }
+
+  if (!safeEqual(session.tokenHash, hashSessionToken(sessionPayload.token))) {
+    return null;
+  }
+
+  return { user: session.user, sessionId: session.id };
 }
 
 export async function getCurrentUser() {
@@ -388,7 +488,7 @@ export async function requireUser() {
   const context = await getCurrentUserContext();
 
   if (!context) {
-    redirect("/admin/login");
+    redirect("/login");
   }
 
   return context.user;
@@ -444,6 +544,43 @@ export async function changeAdminPassword(params: {
   ]);
 
   await createSession(params.userId);
+
+  return { ok: true as const };
+}
+
+export async function changeUserPassword(params: {
+  userId: number;
+  currentPassword: string;
+  nextPassword: string;
+  keepSessionId?: string;
+}) {
+  const prisma = getPrisma();
+  const user = await prisma.user.findUnique({
+    where: { id: params.userId },
+  });
+
+  if (!user || !verifyPassword(params.currentPassword, user.passwordHash)) {
+    return { ok: false as const, message: "当前密码不正确。" };
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: params.userId },
+      data: {
+        passwordHash: hashPassword(params.nextPassword),
+      },
+    }),
+    prisma.session.updateMany({
+      where: {
+        userId: params.userId,
+        audience: "USER",
+        ...(params.keepSessionId ? { id: { not: params.keepSessionId } } : {}),
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    }),
+  ]);
 
   return { ok: true as const };
 }

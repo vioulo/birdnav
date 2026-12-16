@@ -33,6 +33,21 @@ export function buildUsersHref(page: number, keyword = "") {
   return query ? `/admin/users?${query}` : "/admin/users";
 }
 
+export function buildUsersModalHref(page: number, keyword = "") {
+  const searchParams = new URLSearchParams();
+
+  if (page > 1) {
+    searchParams.set("page", String(page));
+  }
+
+  if (keyword) {
+    searchParams.set("q", keyword);
+  }
+
+  searchParams.set("modal", "new");
+  return `/admin/users?${searchParams.toString()}`;
+}
+
 export function buildUsersFeedbackHref(
   page: number,
   type: "success" | "error",

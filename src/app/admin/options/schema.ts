@@ -59,5 +59,18 @@ export function buildCurrentOptions(storedOptions: Record<string, string>) {
       storedOptions["mail.from_name"] || defaultOptions["mail.from_name"],
     "mail.from_address":
       storedOptions["mail.from_address"] || defaultOptions["mail.from_address"],
+    "user.registration_open":
+      storedOptions["user.registration_open"] || defaultOptions["user.registration_open"],
+    "user.require_email_verification":
+      storedOptions["user.require_email_verification"] ||
+      defaultOptions["user.require_email_verification"],
+    "user.public_profiles":
+      storedOptions["user.public_profiles"] || defaultOptions["user.public_profiles"],
+    "user.max_bookmarks":
+      storedOptions["user.max_bookmarks"] || defaultOptions["user.max_bookmarks"],
+    "user.max_categories":
+      storedOptions["user.max_categories"] || defaultOptions["user.max_categories"],
+    "user.max_public_items":
+      storedOptions["user.max_public_items"] || defaultOptions["user.max_public_items"],
   };
 }

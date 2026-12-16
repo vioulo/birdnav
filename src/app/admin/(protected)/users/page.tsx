@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronUp, SquarePen } from "lucide-react";
+import { ChevronUp, SquarePen, X } from "lucide-react";
 
 import {
+  createUserAction,
   resetUserPasswordAction,
   updateUserRoleAction,
   updateUserStatusAction,
@@ -12,11 +13,13 @@ import {
   USER_STATUSES,
   buildUserWhere,
   buildUsersHref,
+  buildUsersModalHref,
   type UserRow,
 } from "@/app/admin/users/schema";
 import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { ModalEscClose } from "@/components/modal-esc-close";
 import { Pagination } from "@/components/pagination";
 import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth";
@@ -40,6 +43,7 @@ export default async function AdminUsersPage({
 }: {
   searchParams: Promise<{
     page?: string;
+    modal?: string;
     success?: string;
     error?: string;
     q?: string;
@@ -48,6 +52,7 @@ export default async function AdminUsersPage({
   const currentAdmin = await requireAdmin();
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
+  const isCreateModalOpen = params.modal === "new";
   const successMessage = params.success?.trim();
   const errorMessage = params.error?.trim();
   const keyword = params.q?.trim() || "";
@@ -86,6 +91,11 @@ export default async function AdminUsersPage({
         eyebrow="用户管理"
         title="账号列表"
         description="管理前台与后台账号的角色、状态和密码。所有写操作都会记入操作日志。"
+        actions={
+          <Link className="button-primary" href={buildUsersModalHref(page, keyword)}>
+            新建用户
+          </Link>
+        }
       />
 
       <AdminFeedback success={successMessage} error={errorMessage} />
@@ -245,6 +255,64 @@ export default async function AdminUsersPage({
           hrefFor={(target) => buildUsersHref(target, keyword)}
         />
       </section>
+
+      {isCreateModalOpen ? (
+        <div className="modal-overlay">
+          <ModalEscClose href={buildUsersHref(page, keyword)} />
+          <div className="modal-card">
+            <div className="modal-header">
+              <div>
+                <p className="eyebrow">Create</p>
+                <h3 className="mt-1 text-xl font-semibold">新建用户</h3>
+              </div>
+              <Link className="button-secondary" href={buildUsersHref(page, keyword)} aria-label="关闭">
+                <X aria-hidden="true" />
+              </Link>
+            </div>
+            <form action={createUserAction} className="modal-body admin-form-grid">
+              <input type="hidden" name="page" value={page} />
+              <input type="hidden" name="q" value={keyword} />
+              <div className="admin-form-grid-2">
+                <label className="block space-y-2">
+                  <span className="text-sm font-medium">用户名</span>
+                  <input className="input" name="username" minLength={2} maxLength={64} required />
+                </label>
+                <label className="block space-y-2">
+                  <span className="text-sm font-medium">邮箱</span>
+                  <input className="input" name="email" type="email" required />
+                </label>
+              </div>
+              <div className="admin-form-grid-2">
+                <label className="block space-y-2">
+                  <span className="text-sm font-medium">初始密码</span>
+                  <input className="input" name="password" type="password" minLength={8} autoComplete="new-password" required />
+                </label>
+                <label className="block space-y-2">
+                  <span className="text-sm font-medium">角色</span>
+                  <select className="input" name="role" defaultValue="USER">
+                    {USER_ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {roleLabels[role]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p className="text-sm text-[var(--color-muted)]">
+                新用户会获得唯一个人页地址，邮箱视为已验证；首次登录后请提醒其修改密码。
+              </p>
+              <div className="flex justify-end gap-2">
+                <Link className="button-secondary" href={buildUsersHref(page, keyword)}>
+                  取消
+                </Link>
+                <SubmitButton className="button-primary" loadingText="创建中...">
+                  创建用户
+                </SubmitButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

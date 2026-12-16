@@ -1,0 +1,170 @@
+import "server-only";
+
+import { hashPassword } from "@/lib/auth";
+import { consumeEmailToken, sendEmailVerification, sendPasswordReset } from "@/lib/email-tokens";
+import { getOptionValue } from "@/lib/options";
+import { prisma } from "@/lib/prisma";
+import { slugify } from "@/lib/utils";
+
+const RESERVED_SLUGS: Record<string, true> = {
+  admin: true,
+  me: true,
+  u: true,
+  site: true,
+  api: true,
+  login: true,
+  register: true,
+};
+
+async function createUniqueUserSlug(base: string) {
+  const root = (slugify(base) || "user").slice(0, 100);
+  const candidate = RESERVED_SLUGS[root] ? `${root}-user` : root;
+
+  for (let suffix = 0; suffix < 50; suffix += 1) {
+    const slug = suffix ? `${candidate}-${suffix}` : candidate;
+
+    if (!(await prisma.user.findUnique({ where: { slug } }))) {
+      return slug;
+    }
+  }
+
+  return `${candidate}-${Date.now().toString(36)}`;
+}
+
+export type RegisterInput = {
+  username: string;
+  email: string;
+  password: string;
+};
+
+export type RegisterResult =
+  | { ok: true; userId: number; verificationSent: boolean; verificationLink?: string }
+  | { ok: false; message: string };
+
+export async function registerUser(input: RegisterInput): Promise<RegisterResult> {
+  const registrationOpen = (await getOptionValue("user.registration_open")) === "true";
+
+  if (!registrationOpen) {
+    return { ok: false, message: "当前未开放注册。" };
+  }
+
+  const email = input.email.trim().toLowerCase();
+  const username = input.username.trim();
+
+  const existing = await prisma.user.findFirst({
+    where: { OR: [{ email }, { username }] },
+    select: { email: true, username: true },
+  });
+
+  if (existing?.email === email) {
+    return { ok: false, message: "该邮箱已注册。" };
+  }
+
+  if (existing?.username === username) {
+    return { ok: false, message: "该用户名已被占用。" };
+  }
+
+  const slug = await createUniqueUserSlug(username);
+  const user = await prisma.user.create({
+    data: {
+      username,
+      email,
+      slug,
+      displayName: username,
+      passwordHash: hashPassword(input.password),
+    },
+  });
+
+  const requireVerification =
+    (await getOptionValue("user.require_email_verification")) === "true";
+
+  if (!requireVerification) {
+    return { ok: true, userId: user.id, verificationSent: false };
+  }
+
+  const delivery = await sendEmailVerification({ id: user.id, email: email });
+
+  return {
+    ok: true,
+    userId: user.id,
+    verificationSent: delivery.sent,
+    verificationLink: delivery.sent ? undefined : delivery.link,
+  };
+}
+
+export async function verifyEmailToken(token: string) {
+  const userId = await consumeEmailToken(token, "VERIFY_EMAIL");
+
+  if (!userId) {
+    return false;
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { emailVerifiedAt: new Date() },
+  });
+
+  return true;
+}
+
+export type PasswordResetResult =
+  | { ok: true }
+  | { ok: false; message: string };
+
+export async function requestPasswordReset(email: string): Promise<PasswordResetResult> {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim().toLowerCase() },
+    select: { id: true, email: true, status: true },
+  });
+
+  // Do not reveal whether the account exists.
+  if (!user || user.status !== "ACTIVE" || !user.email) {
+    return { ok: true };
+  }
+
+  await sendPasswordReset({ id: user.id, email: user.email });
+
+  return { ok: true };
+}
+
+export async function resetPasswordWithToken(token: string, nextPassword: string) {
+  const userId = await consumeEmailToken(token, "RESET_PASSWORD");
+
+  if (!userId) {
+    return { ok: false as const, message: "链接无效或已过期。" };
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: hashPassword(nextPassword) },
+    }),
+    prisma.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+
+  return { ok: true as const };
+}
+
+export async function deleteOwnAccount(userId: number) {
+  await prisma.$transaction([
+    prisma.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+    prisma.emailToken.deleteMany({ where: { userId } }),
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        status: "DELETED",
+        email: null,
+        slug: null,
+        avatarUrl: null,
+        bio: null,
+        emailVerifiedAt: null,
+      },
+    }),
+  ]);
+}

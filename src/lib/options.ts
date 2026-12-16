@@ -26,6 +26,12 @@ export const defaultOptions = {
   "mail.smtp_password": "",
   "mail.from_name": "",
   "mail.from_address": "",
+  "user.registration_open": "true",
+  "user.require_email_verification": "false",
+  "user.public_profiles": "true",
+  "user.max_bookmarks": "500",
+  "user.max_categories": "20",
+  "user.max_public_items": "50",
 } as const;
 
 export type SiteClickBehavior = "detail" | "direct";

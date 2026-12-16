@@ -41,6 +41,11 @@ enum Audience {
   USER
 }
 
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
 model User {
   id                Int               @id @default(autoincrement())
   username          String            @unique @db.VarChar(64)
@@ -58,8 +63,63 @@ model User {
   updatedAt         DateTime          @updatedAt @map("updated_at")
   auditLogs         AuditLog[]
   sessions          Session[]
+  emailTokens       EmailToken[]
+  categories        UserCategory[]
+  bookmarks         Bookmark[]
 
   @@map("users")
+}
+
+model UserCategory {
+  id        Int      @id @default(autoincrement())
+  ownerId   Int      @map("owner_id")
+  name      String   @db.VarChar(120)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookmarks Bookmark[]
+
+  @@index([ownerId, sortOrder])
+  @@map("user_categories")
+}
+
+model Bookmark {
+  id         Int          @id @default(autoincrement())
+  ownerId    Int          @map("owner_id")
+  catId      Int?         @map("cat_id")
+  siteId     Int?         @map("site_id")
+  title      String       @db.VarChar(160)
+  url        String       @db.VarChar(500)
+  iconUrl    String?      @map("icon_url") @db.VarChar(500)
+  note       String?      @db.VarChar(500)
+  visibility Visibility   @default(PRIVATE)
+  status     ContentStatus @default(ACTIVE)
+  sortOrder  Int          @default(0) @map("sort_order")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category   UserCategory? @relation(fields: [catId], references: [id], onDelete: SetNull)
+  site       Site?        @relation(fields: [siteId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, catId, sortOrder])
+  @@index([ownerId, visibility, status])
+  @@map("bookmarks")
+}
+
+model EmailToken {
+  id        Int               @id @default(autoincrement())
+  userId    Int               @map("user_id")
+  tokenHash String            @unique @map("token_hash") @db.Char(64)
+  purpose   EmailTokenPurpose
+  expiresAt DateTime          @map("expires_at")
+  usedAt    DateTime?         @map("used_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_tokens")
 }
 
 model Category {
@@ -91,6 +151,7 @@ model Site {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   category    Category  @relation(fields: [catId], references: [id], onDelete: Cascade)
+  bookmarks   Bookmark[]
 
   @@index([catId])
   @@map("sites")

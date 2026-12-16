@@ -6,11 +6,13 @@ import { redirect } from "next/navigation";
 import { buildUsersFeedbackHref } from "@/app/admin/users/schema";
 import { requireAdmin } from "@/lib/auth";
 import {
+  parseUserCreateForm,
   parseUserPasswordResetForm,
   parseUserRoleUpdateForm,
   parseUserStatusUpdateForm,
 } from "@/lib/validation";
 import {
+  createAdminUser,
   getUserActionErrorMessage,
   resetAdminUserPassword,
   updateAdminUserRole,
@@ -27,6 +29,33 @@ function readPageAndKeyword(formData: FormData) {
     page: Math.max(1, Number(formData.get("page") || 1) || 1),
     keyword: String(formData.get("q") || "").trim(),
   };
+}
+
+export async function createUserAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const { page, keyword } = readPageAndKeyword(formData);
+  const parsed = parseUserCreateForm(formData);
+
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message || "参数无效。";
+    redirect(buildUsersFeedbackHref(page, "error", message, keyword));
+  }
+
+  try {
+    await createAdminUser({
+      adminId: admin.id,
+      username: parsed.data.username,
+      email: parsed.data.email,
+      password: parsed.data.password,
+      role: parsed.data.role,
+    });
+  } catch (error) {
+    const message = getUserActionErrorMessage(error, "创建用户失败。");
+    redirect(buildUsersFeedbackHref(page, "error", message, keyword));
+  }
+
+  revalidateUserAdminPaths();
+  redirect(buildUsersFeedbackHref(page, "success", "用户已创建。", keyword));
 }
 
 export async function updateUserRoleAction(formData: FormData) {

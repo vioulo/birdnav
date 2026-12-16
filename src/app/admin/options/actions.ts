@@ -110,6 +110,12 @@ export async function saveOptionsAction(formData: FormData) {
     footerCopyright,
     footerLinks,
     navLinks,
+    userRegistrationOpen,
+    userRequireEmailVerification,
+    userPublicProfiles,
+    userMaxBookmarks,
+    userMaxCategories,
+    userMaxPublicItems,
   } = parsed.data;
 
   await updateAdminOptions({
@@ -127,6 +133,12 @@ export async function saveOptionsAction(formData: FormData) {
     footerCopyright,
     footerLinks,
     navLinks,
+    userRegistrationOpen,
+    userRequireEmailVerification,
+    userPublicProfiles,
+    userMaxBookmarks,
+    userMaxCategories,
+    userMaxPublicItems,
   });
 
   await updateMailOptions({ adminId: admin.id, config: mail.config });
