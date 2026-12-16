@@ -2,7 +2,7 @@ import "server-only";
 
 import { recordAuditLog } from "@/lib/audit";
 import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
-import { getMailConfig, sendMail } from "@/lib/mail";
+import { queueMail } from "@/lib/mail-queue";
 import { prisma } from "@/lib/prisma";
 import { buildDefaultSiteSlug, createUniqueSiteSlug } from "@/lib/site-slug";
 
@@ -26,13 +26,13 @@ export async function createNotification(params: {
     where: { id: params.userId },
     select: { email: true, status: true },
   });
-  const mail = await getMailConfig();
 
-  if (user?.email && user.status === "ACTIVE" && mail.ready) {
-    await sendMail(
-      { to: user.email, subject: params.title, text: `${params.body}${params.link ? `\n\n${params.link}` : ""}` },
-      mail.config,
-    ).catch(() => {});
+  if (user?.email && user.status === "ACTIVE") {
+    await queueMail({
+      to: user.email,
+      template: "notification",
+      templateParams: { title: params.title, body: params.body, link: params.link ?? "" },
+    }).catch(() => {});
   }
 }
 

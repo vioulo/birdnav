@@ -140,7 +140,9 @@ export default async function AdminUsersPage({
                   <summary className="admin-record-summary is-cat-row">
                     <span className="admin-status-pill is-on">{roleLabels[user.role]}</span>
                     <span className="admin-record-main">
-                      <strong>{user.username}</strong>
+                      <Link className="admin-text-link" href={`/admin/users/${user.id}`}>
+                        <strong>{user.username}</strong>
+                      </Link>
                       <span>{user.email ?? "未绑定邮箱"}</span>
                     </span>
                     <span

@@ -58,6 +58,12 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum MailOutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 model User {
   id                Int               @id @default(autoincrement())
   username          String            @unique @db.VarChar(64)
@@ -178,6 +184,23 @@ model Report {
 
   @@index([status, createdAt])
   @@map("reports")
+}
+
+model MailOutbox {
+  id          Int              @id @default(autoincrement())
+  toAddress   String           @map("to_address") @db.VarChar(191)
+  subject     String           @db.VarChar(200)
+  body        String           @db.Text
+  status      MailOutboxStatus @default(PENDING)
+  attempts    Int              @default(0)
+  lastError   String?          @map("last_error") @db.VarChar(500)
+  sentAt      DateTime?        @map("sent_at")
+  nextRetryAt DateTime?        @map("next_retry_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@index([status, nextRetryAt])
+  @@map("mail_outbox")
 }
 
 model EmailToken {

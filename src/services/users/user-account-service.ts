@@ -82,7 +82,7 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
     return { ok: true, userId: user.id, verificationSent: false };
   }
 
-  const delivery = await sendEmailVerification({ id: user.id, email: email });
+  const delivery = await sendEmailVerification({ id: user.id, email, username });
 
   return {
     ok: true,
@@ -114,7 +114,7 @@ export type PasswordResetResult =
 export async function requestPasswordReset(email: string): Promise<PasswordResetResult> {
   const user = await prisma.user.findUnique({
     where: { email: email.trim().toLowerCase() },
-    select: { id: true, email: true, status: true },
+    select: { id: true, email: true, status: true, username: true },
   });
 
   // Do not reveal whether the account exists.
@@ -122,7 +122,7 @@ export async function requestPasswordReset(email: string): Promise<PasswordReset
     return { ok: true };
   }
 
-  await sendPasswordReset({ id: user.id, email: user.email });
+  await sendPasswordReset({ id: user.id, email: user.email, username: user.username });
 
   return { ok: true };
 }

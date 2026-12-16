@@ -8,7 +8,7 @@ async function main() {
     now.getTime() - REVOKED_SESSION_RETENTION_DAYS * 24 * 60 * 60 * 1000,
   );
 
-  const [sessions, throttles] = await prisma.$transaction([
+  const [sessions, throttles, outbox] = await prisma.$transaction([
     prisma.session.deleteMany({
       where: {
         OR: [
@@ -23,10 +23,21 @@ async function main() {
         OR: [{ blockedUntil: null }, { blockedUntil: { lt: now } }],
       },
     }),
+    prisma.mailOutbox.deleteMany({
+      where: {
+        status: { in: ["SENT", "FAILED"] },
+        updatedAt: { lt: revokedCutoff },
+      },
+    }),
+    prisma.emailToken.deleteMany({
+      where: {
+        OR: [{ expiresAt: { lt: now } }, { usedAt: { lt: revokedCutoff } }],
+      },
+    }),
   ]);
 
   console.info(
-    `Done. sessions=${sessions.count} throttles=${throttles.count} (kept sessions revoked within ${REVOKED_SESSION_RETENTION_DAYS}d)`,
+    `Done. sessions=${sessions.count} throttles=${throttles.count} outbox=${outbox.count} (kept rows within ${REVOKED_SESSION_RETENTION_DAYS}d)`,
   );
 }
 

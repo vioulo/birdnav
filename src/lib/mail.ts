@@ -1,4 +1,5 @@
-import "server-only";
+// Not guarded with "server-only": scripts/mail-retry.ts imports this from the CLI.
+// It pulls in Node-only modules, so it still cannot be bundled for the browser.
 
 import nodemailer from "nodemailer";
 

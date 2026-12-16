@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import type { EmailTokenPurpose } from "@prisma/client";
 
-import { getMailConfig, sendMail } from "@/lib/mail";
+import { queueMail } from "@/lib/mail-queue";
 import { getOptionValue } from "@/lib/options";
 import { prisma } from "@/lib/prisma";
 
@@ -64,45 +64,26 @@ export async function consumeEmailToken(token: string, purpose: EmailTokenPurpos
   return record.userId;
 }
 
-type MailDelivery = { sent: true } | { sent: false; link: string; reason: string };
-
-async function deliverMail(params: {
-  to: string;
-  subject: string;
-  text: string;
-  link: string;
-}): Promise<MailDelivery> {
-  const config = await getMailConfig();
-
-  if (!config.ready) {
-    return { sent: false, link: params.link, reason: config.reason };
-  }
-
-  await sendMail({ to: params.to, subject: params.subject, text: params.text }, config.config);
-
-  return { sent: true };
-}
-
-export async function sendEmailVerification(user: { id: number; email: string }) {
+export async function sendEmailVerification(user: { id: number; email: string; username: string }) {
   const token = await issueEmailToken(user.id, "VERIFY_EMAIL");
   const link = `${await getSiteBaseUrl()}/verify-email?token=${encodeURIComponent(token)}`;
-
-  return deliverMail({
+  const result = await queueMail({
     to: user.email,
-    subject: "验证你的 BirdNav 邮箱",
-    text: `你好，\n\n请打开下面的链接验证邮箱（24 小时内有效）：\n${link}\n\n如果不是你本人操作，请忽略这封邮件。`,
-    link,
+    template: "verifyEmail",
+    templateParams: { username: user.username, link },
   });
+
+  return result.sent ? { sent: true as const } : { sent: false as const, link, reason: result.reason };
 }
 
-export async function sendPasswordReset(user: { id: number; email: string }) {
+export async function sendPasswordReset(user: { id: number; email: string; username: string }) {
   const token = await issueEmailToken(user.id, "RESET_PASSWORD");
   const link = `${await getSiteBaseUrl()}/reset-password?token=${encodeURIComponent(token)}`;
-
-  return deliverMail({
+  const result = await queueMail({
     to: user.email,
-    subject: "重置你的 BirdNav 密码",
-    text: `你好，\n\n请打开下面的链接重置密码（1 小时内有效）：\n${link}\n\n如果不是你本人操作，请忽略这封邮件。`,
-    link,
+    template: "resetPassword",
+    templateParams: { username: user.username, link },
   });
+
+  return result.sent ? { sent: true as const } : { sent: false as const, link, reason: result.reason };
 }
