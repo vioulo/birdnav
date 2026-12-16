@@ -6,6 +6,10 @@ import { redirect } from "next/navigation";
 import { buildMeHref } from "@/app/me/schema";
 import { logoutSession, requireUser } from "@/lib/auth";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
+import {
+  markNotificationsRead,
+  submitBookmarkForReview,
+} from "@/services/users/submission-service";
 import { importBookmarksHtml, IMPORT_MAX_BYTES } from "@/services/users/user-transfer-service";
 import {
   createOwnBookmark,
@@ -240,6 +244,41 @@ export async function importBookmarksAction(formData: FormData) {
       success: `导入完成：新增 ${result.created} 条，跳过 ${result.skipped} 条，分类 ${result.folders} 个。`,
     }),
   );
+}
+
+export async function submitBookmarkAction(formData: FormData) {
+  const user = await requireUser();
+  const id = Number(formData.get("id"));
+  const note = String(formData.get("note") || "").trim();
+  const back = readReturnPath(formData);
+
+  if (!id) {
+    redirect(buildMeHref({ ...back, error: "书签参数无效。" }));
+  }
+
+  const result = await submitBookmarkForReview({ ownerId: user.id, bookmarkId: id, note });
+
+  if (!result.ok) {
+    redirect(buildMeHref({ ...back, error: result.message }));
+  }
+
+  revalidateSpacePaths();
+  redirect(
+    buildMeHref({
+      ...back,
+      success: result.duplicateOfSiteId
+        ? "该站点已收录，提交已进入审核，可用于申请更新信息。"
+        : "已提交，等待管理员审核。",
+    }),
+  );
+}
+
+export async function markNotificationsReadAction(formData: FormData) {
+  const user = await requireUser();
+  const back = readReturnPath(formData);
+
+  await markNotificationsRead(user.id);
+  redirect(buildMeHref(back));
 }
 
 export async function logoutUserAction() {

@@ -46,6 +46,18 @@ enum EmailTokenPurpose {
   RESET_PASSWORD
 }
 
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 model User {
   id                Int               @id @default(autoincrement())
   username          String            @unique @db.VarChar(64)
@@ -66,6 +78,10 @@ model User {
   emailTokens       EmailToken[]
   categories        UserCategory[]
   bookmarks         Bookmark[]
+  submissions       Submission[]    @relation("SubmissionOwner")
+  reviewedSubmissions Submission[]  @relation("SubmissionReviewer")
+  notifications     Notification[]
+  reports           Report[]
 
   @@map("users")
 }
@@ -101,10 +117,67 @@ model Bookmark {
   owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   category   UserCategory? @relation(fields: [catId], references: [id], onDelete: SetNull)
   site       Site?        @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  submissions Submission[]
 
   @@index([ownerId, catId, sortOrder])
   @@index([ownerId, visibility, status])
   @@map("bookmarks")
+}
+
+model Submission {
+  id           Int              @id @default(autoincrement())
+  ownerId      Int              @map("owner_id")
+  bookmarkId   Int?             @map("bookmark_id")
+  siteId       Int?             @map("site_id")
+  reviewedById Int?             @map("reviewed_by_id")
+  title        String           @db.VarChar(160)
+  url          String           @db.VarChar(500)
+  note         String?          @db.VarChar(500)
+  status       SubmissionStatus @default(PENDING)
+  reviewNote   String?          @map("review_note") @db.VarChar(500)
+  reviewedAt   DateTime?        @map("reviewed_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  owner        User             @relation("SubmissionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  reviewedBy   User?            @relation("SubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  bookmark     Bookmark?        @relation(fields: [bookmarkId], references: [id], onDelete: SetNull)
+  site         Site?            @relation(fields: [siteId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([ownerId, createdAt])
+  @@map("submissions")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  title     String    @db.VarChar(160)
+  body      String    @db.VarChar(500)
+  link      String?   @db.VarChar(300)
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Report {
+  id          Int          @id @default(autoincrement())
+  reporterId  Int?         @map("reporter_id")
+  targetType  String       @map("target_type") @db.VarChar(40)
+  targetId    Int          @map("target_id")
+  targetLabel String       @map("target_label") @db.VarChar(200)
+  reason      String       @db.VarChar(500)
+  status      ReportStatus @default(OPEN)
+  resolution  String?      @db.VarChar(500)
+  resolvedAt  DateTime?    @map("resolved_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  reporter    User?        @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("reports")
 }
 
 model EmailToken {
@@ -152,6 +225,7 @@ model Site {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   category    Category  @relation(fields: [catId], references: [id], onDelete: Cascade)
   bookmarks   Bookmark[]
+  submissions Submission[]
 
   @@index([catId])
   @@map("sites")

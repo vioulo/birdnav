@@ -8,6 +8,8 @@ import {
   deleteCategoryAction,
   importBookmarksAction,
   logoutUserAction,
+  markNotificationsReadAction,
+  submitBookmarkAction,
   moveBookmarkAction,
   moveCategoryAction,
   toggleBookmarkVisibilityAction,
@@ -108,9 +110,17 @@ export default async function MePage({
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const back = { page, cat: catId ? String(catId) : "", q: keyword };
-  const publicCount = await prisma.bookmark.count({
-    where: { ownerId: user.id, visibility: "PUBLIC", status: "ACTIVE" },
-  });
+  const [publicCount, notifications] = await Promise.all([
+    prisma.bookmark.count({
+      where: { ownerId: user.id, visibility: "PUBLIC", status: "ACTIVE" },
+    }),
+    prisma.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+  ]);
+  const unreadCount = notifications.filter((item) => !item.readAt).length;
 
   return (
     <div className="flex min-h-screen flex-col text-foreground">
@@ -156,7 +166,7 @@ export default async function MePage({
                 </form>
               </div>
             </div>
-            <div className="grid gap-4 px-8 py-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 px-8 py-6 sm:grid-cols-2 lg:grid-cols-5">
               <div className="admin-overview-stat">
                 <span>书签</span>
                 <strong>{total} / {quota.maxBookmarks}</strong>
@@ -173,7 +183,44 @@ export default async function MePage({
                 <span>邮件发送</span>
                 <strong>{mailEnabled === "true" ? "已启用" : "未配置"}</strong>
               </div>
+              <div className="admin-overview-stat">
+                <span>未读通知</span>
+                <strong>{unreadCount}</strong>
+              </div>
             </div>
+            {notifications.length ? (
+              <div className="border-t border-[var(--color-line)] px-8 py-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+                    通知
+                  </h2>
+                  {unreadCount ? (
+                    <form action={markNotificationsReadAction}>
+                      <input type="hidden" name="page" value={page} />
+                      <input type="hidden" name="cat" value={catId ?? ""} />
+                      <input type="hidden" name="q" value={keyword} />
+                      <button className="admin-text-link text-sm" type="submit">
+                        全部标为已读
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+                <ul className="space-y-2 text-sm">
+                  {notifications.map((item) => (
+                    <li key={item.id} className={item.readAt ? "text-[var(--color-muted)]" : ""}>
+                      {item.link ? (
+                        <Link className="admin-text-link" href={item.link}>
+                          <strong>{item.title}</strong>
+                        </Link>
+                      ) : (
+                        <strong>{item.title}</strong>
+                      )}
+                      <span> · {item.body}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
 
           <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
@@ -402,6 +449,15 @@ export default async function MePage({
                           </div>
                         </form>
                         <div className="flex flex-wrap gap-2">
+                          <form action={submitBookmarkAction}>
+                            <input type="hidden" name="id" value={bookmark.id} />
+                            <input type="hidden" name="page" value={page} />
+                            <input type="hidden" name="cat" value={catId ?? ""} />
+                            <input type="hidden" name="q" value={keyword} />
+                            <button className="button-secondary" type="submit">
+                              提交到首页展示
+                            </button>
+                          </form>
                           <form action={toggleBookmarkVisibilityAction}>
                             <input type="hidden" name="id" value={bookmark.id} />
                             <input type="hidden" name="page" value={page} />

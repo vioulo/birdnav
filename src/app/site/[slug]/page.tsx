@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,11 +9,33 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteIcon } from "@/components/site-icon";
 import { SiteDetailActions } from "@/components/site-detail-actions";
+import { ReportDialog } from "@/components/report-dialog";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { prisma } from "@/lib/prisma";
 import { getThemeMode } from "@/lib/theme";
 import { appendUtmSource, extractUtmSource } from "@/lib/utils";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const site = /^\d+$/.test(slug)
+    ? await prisma.site.findUnique({ where: { id: Number(slug) } })
+    : await prisma.site.findUnique({ where: { slug } });
+
+  if (!site || !site.isPublished) {
+    return { title: "站点不存在", robots: { index: false, follow: false } };
+  }
+
+  return {
+    title: site.name,
+    description: site.description || undefined,
+    alternates: { canonical: `/site/${site.slug}` },
+  };
+}
 
 export default async function SiteDetailPage({
   params,
@@ -93,6 +116,10 @@ export default async function SiteDetailPage({
             <div className="detail-description">
               <p className="detail-label">Description</p>
               <p>{site.description || "这个链接还没有填写简介，但入口已经可以使用。"}</p>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <ReportDialog targetType="site" targetId={site.id} targetLabel={site.name} />
             </div>
           </section>
 
