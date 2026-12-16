@@ -199,6 +199,10 @@ export default async function AdminSitesPage({
                     <strong>{site.name}</strong>
                     <span>{site.url}</span>
                     <span>/site/{site.slug}</span>
+                    <span className="admin-site-rating">
+                      评分 {site.ratingCount ? site.rating.toFixed(1) : "不足"}
+                      {site.ratingCount ? ` · ${site.ratingCount} 人` : ""}
+                    </span>
                   </span>
                   <span className="admin-color-pill">
                     <span

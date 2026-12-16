@@ -344,7 +344,7 @@ export default async function MePage({
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--color-muted)]">
                   导入 / 导出
                 </h2>
-                <form action={importBookmarksAction} className="mt-3 space-y-2" encType="multipart/form-data">
+                <form action={importBookmarksAction} className="mt-3 space-y-2">
                   <input type="hidden" name="page" value={page} />
                   <input type="hidden" name="cat" value={catId ?? ""} />
                   <input type="hidden" name="q" value={keyword} />

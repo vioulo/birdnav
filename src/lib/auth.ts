@@ -450,6 +450,7 @@ export async function getCurrentUserContext(): Promise<CurrentSessionContext | n
     select: {
       id: true,
       tokenHash: true,
+      audience: true,
       expiresAt: true,
       revokedAt: true,
       user: {
@@ -473,6 +474,10 @@ export async function getCurrentUserContext(): Promise<CurrentSessionContext | n
   }
 
   if (!safeEqual(session.tokenHash, hashSessionToken(sessionPayload.token))) {
+    return null;
+  }
+
+  if (session.audience !== "USER") {
     return null;
   }
 
@@ -536,14 +541,14 @@ export async function changeAdminPassword(params: {
       },
     }),
     prisma.session.updateMany({
-      where: { userId: params.userId },
+      where: { userId: params.userId, audience: "ADMIN" },
       data: {
         revokedAt: new Date(),
       },
     }),
   ]);
 
-  await createSession(params.userId);
+  await createSession(params.userId, "ADMIN");
 
   return { ok: true as const };
 }

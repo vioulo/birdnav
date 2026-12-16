@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { ReportDialog } from "@/components/report-dialog";
 import { getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
@@ -145,11 +144,6 @@ export default async function PublicProfilePage({
               </div>
               {profile.bio ? <p className="mt-4 text-sm leading-6">{profile.bio}</p> : null}
             </div>
-            {!isOwner ? (
-              <div className="flex justify-end px-8 pb-4">
-                <ReportDialog targetType="profile" targetId={profile.id} targetLabel={profile.username} />
-              </div>
-            ) : null}
           </section>
 
           <div className="mt-8 space-y-8">

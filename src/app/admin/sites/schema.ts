@@ -17,6 +17,8 @@ export type SiteRow = {
   sortOrder: number;
   isPublished: boolean;
   publishedAt: Date | null;
+  rating: number;
+  ratingCount: number;
   createdAt: Date;
   updatedAt: Date;
   category: {

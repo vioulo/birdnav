@@ -187,55 +187,6 @@ export async function rejectSubmission(params: {
   });
 }
 
-export async function reportTarget(params: {
-  reporterId: number | null;
-  targetType: "site" | "profile";
-  targetId: number;
-  targetLabel: string;
-  reason: string;
-}) {
-  const reason = params.reason.trim().slice(0, 500);
-
-  if (!reason) {
-    throw new Error("请填写举报原因。");
-  }
-
-  await prisma.report.create({
-    data: {
-      reporterId: params.reporterId,
-      targetType: params.targetType,
-      targetId: params.targetId,
-      targetLabel: params.targetLabel.slice(0, 200),
-      reason,
-    },
-  });
-}
-
-export async function resolveReport(params: {
-  adminId: number;
-  reportId: number;
-  resolution: "RESOLVED" | "DISMISSED";
-  note?: string;
-}) {
-  const report = await prisma.report.update({
-    where: { id: params.reportId },
-    data: {
-      status: params.resolution,
-      resolution: params.note?.slice(0, 500) || null,
-      resolvedAt: new Date(),
-    },
-  });
-
-  await recordAuditLog({
-    userId: params.adminId,
-    action: `report.${params.resolution.toLowerCase()}`,
-    targetType: "report",
-    targetId: report.id,
-    summary: `${params.resolution === "RESOLVED" ? "处理" : "驳回"}举报 #${report.id} ${report.targetLabel}`,
-    payload: { note: params.note ?? null },
-  });
-}
-
 export async function markNotificationsRead(userId: number) {
   await prisma.notification.updateMany({
     where: { userId, readAt: null },

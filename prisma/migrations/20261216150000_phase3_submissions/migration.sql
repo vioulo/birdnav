@@ -33,24 +33,6 @@ CREATE TABLE `notifications` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- CreateTable
-CREATE TABLE `reports` (
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `reporter_id` INTEGER NULL,
-    `target_type` VARCHAR(40) NOT NULL,
-    `target_id` INTEGER NOT NULL,
-    `target_label` VARCHAR(200) NOT NULL,
-    `reason` VARCHAR(500) NOT NULL,
-    `status` ENUM('OPEN', 'RESOLVED', 'DISMISSED') NOT NULL DEFAULT 'OPEN',
-    `resolution` VARCHAR(500) NULL,
-    `resolved_at` DATETIME(3) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    INDEX `reports_status_created_at_idx`(`status`, `created_at`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
 -- AddForeignKey
 ALTER TABLE `submissions` ADD CONSTRAINT `submissions_owner_id_fkey` FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -66,5 +48,3 @@ ALTER TABLE `submissions` ADD CONSTRAINT `submissions_site_id_fkey` FOREIGN KEY 
 -- AddForeignKey
 ALTER TABLE `notifications` ADD CONSTRAINT `notifications_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
-ALTER TABLE `reports` ADD CONSTRAINT `reports_reporter_id_fkey` FOREIGN KEY (`reporter_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;

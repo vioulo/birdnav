@@ -1162,6 +1162,204 @@ html[data-theme-canvas="running"] *::after {
   color: var(--color-muted);
 }
 
+.detail-title-block h1 {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.detail-title-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-rating-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--detail-color) 55%, var(--color-line));
+  background: color-mix(in srgb, var(--detail-color) 12%, transparent);
+  padding: 3px 10px;
+  font-family: var(--font-plex-mono), monospace;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.detail-rating-badge strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--detail-color);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--detail-color) 55%, transparent);
+}
+
+.detail-rating-badge small {
+  border-left: 1px solid color-mix(in srgb, var(--detail-color) 35%, var(--color-line));
+  padding-left: 8px;
+  font-size: 0.56rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.detail-rating-section {
+  border-top: 1px solid var(--color-line);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.detail-rating-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.detail-rating-summary {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.rating-form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.rating-dialog {
+  /* Preflight resets every margin to 0; a modal dialog centers via margin: auto. */
+  margin: auto;
+  width: min(92vw, 460px);
+  max-width: none;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  padding: 0;
+}
+
+.rating-dialog::backdrop {
+  background: color-mix(in srgb, #000 62%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.rating-dialog-panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.rating-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: 10px;
+}
+
+.rating-dialog-head h2 {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.rating-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.rating-score-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.rating-score-label {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.rating-range {
+  flex: 1;
+  accent-color: var(--detail-color);
+}
+
+.rating-score-value {
+  min-width: 3ch;
+  text-align: right;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--detail-color);
+}
+
+.rating-comment {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+}
+
+.detail-rating-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-rating-list li {
+  display: grid;
+  grid-template-columns: 42px minmax(70px, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  border-top: 1px dashed var(--color-line);
+  padding-top: 8px;
+  font-size: 0.82rem;
+}
+
+.detail-rating-list-score {
+  font-family: var(--font-plex-mono), monospace;
+  font-weight: 700;
+  color: var(--detail-color);
+}
+
+.detail-rating-list-user {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+
+.detail-rating-list-comment {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-site-rating {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
 .site-footer {
   margin-top: auto;
   border-top: 1px solid var(--color-line);

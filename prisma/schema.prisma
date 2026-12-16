@@ -52,12 +52,6 @@ enum SubmissionStatus {
   REJECTED
 }
 
-enum ReportStatus {
-  OPEN
-  RESOLVED
-  DISMISSED
-}
-
 enum MailOutboxStatus {
   PENDING
   SENT
@@ -87,7 +81,7 @@ model User {
   submissions       Submission[]    @relation("SubmissionOwner")
   reviewedSubmissions Submission[]  @relation("SubmissionReviewer")
   notifications     Notification[]
-  reports           Report[]
+  siteRatings       SiteRating[]
 
   @@map("users")
 }
@@ -168,24 +162,6 @@ model Notification {
   @@map("notifications")
 }
 
-model Report {
-  id          Int          @id @default(autoincrement())
-  reporterId  Int?         @map("reporter_id")
-  targetType  String       @map("target_type") @db.VarChar(40)
-  targetId    Int          @map("target_id")
-  targetLabel String       @map("target_label") @db.VarChar(200)
-  reason      String       @db.VarChar(500)
-  status      ReportStatus @default(OPEN)
-  resolution  String?      @db.VarChar(500)
-  resolvedAt  DateTime?    @map("resolved_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @updatedAt @map("updated_at")
-  reporter    User?        @relation(fields: [reporterId], references: [id], onDelete: SetNull)
-
-  @@index([status, createdAt])
-  @@map("reports")
-}
-
 model MailOutbox {
   id          Int              @id @default(autoincrement())
   toAddress   String           @map("to_address") @db.VarChar(191)
@@ -249,6 +225,9 @@ model Site {
   category    Category  @relation(fields: [catId], references: [id], onDelete: Cascade)
   bookmarks   Bookmark[]
   submissions Submission[]
+  ratings     SiteRating[]
+  rating      Float        @default(0)
+  ratingCount Int          @default(0) @map("rating_count")
 
   @@index([catId])
   @@map("sites")
@@ -309,4 +288,20 @@ model AuthThrottle {
 
   @@index([blockedUntil])
   @@map("auth_throttles")
+}
+
+model SiteRating {
+  id        Int      @id @default(autoincrement())
+  siteId    Int      @map("site_id")
+  userId    Int      @map("user_id")
+  score     Int
+  comment   String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, userId])
+  @@index([userId, createdAt])
+  @@map("site_ratings")
 }

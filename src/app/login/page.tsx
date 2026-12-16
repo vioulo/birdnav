@@ -20,13 +20,15 @@ function getClientIpAddress(headerStore: Headers) {
 async function handleLogin(formData: FormData) {
   "use server";
 
+  const next = String(formData.get("next") || "");
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/me";
   const parsed = loginSchema.safeParse({
     username: formData.get("email"),
     password: formData.get("password"),
   });
 
   if (!parsed.success) {
-    redirect("/login?error=validation");
+    redirect(`/login?error=validation&next=${encodeURIComponent(safeNext)}`);
   }
 
   const headerStore = await headers();
@@ -39,12 +41,12 @@ async function handleLogin(formData: FormData) {
   if (!result.ok) {
     redirect(
       result.code === "rate_limited"
-        ? `/login?error=rate_limited&retryAfter=${result.retryAfterSeconds ?? 900}`
-        : "/login?error=auth",
+        ? `/login?error=rate_limited&retryAfter=${result.retryAfterSeconds ?? 900}&next=${encodeURIComponent(safeNext)}`
+        : `/login?error=auth&next=${encodeURIComponent(safeNext)}`,
     );
   }
 
-  redirect("/me");
+  redirect(safeNext);
 }
 
 export default async function LoginPage({
@@ -91,6 +93,7 @@ export default async function LoginPage({
               </p>
             </div>
             <form action={handleLogin} className="space-y-5 px-8 py-8">
+              <input type="hidden" name="next" value={params.next ?? ""} />
               {errorMessage ? (
                 <p className="admin-feedback is-error" role="alert">
                   {errorMessage}
