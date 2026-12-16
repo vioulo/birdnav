@@ -98,6 +98,27 @@ export const publicSiteApplySchema = z.object({
   description: z.string().trim().max(500, "简介不能超过 500 字。").optional().or(z.literal("")),
 });
 
+export const userRoleUpdateSchema = z.object({
+  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
+  role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
+export const userStatusUpdateSchema = z.object({
+  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
+  status: z.enum(["ACTIVE", "SUSPENDED", "DELETED"], { message: "状态无效。" }),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
+export const userPasswordResetSchema = z.object({
+  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
+  nextPassword: z.string().min(8, "新密码至少需要 8 位。").max(255, "新密码过长。"),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
 export const optionsSchema = z.object({
   siteTitle: z.string().trim().min(1, "站点标题不能为空。").max(80, "站点标题过长。"),
   siteSubtitle: z.string().trim().max(160, "站点副标题过长。"),
@@ -326,6 +347,33 @@ export function parseMailSettings(formData: FormData) {
 export function parseMailTestForm(formData: FormData) {
   return mailTestSchema.safeParse({
     to: formData.get("to"),
+  });
+}
+
+export function parseUserRoleUpdateForm(formData: FormData) {
+  return userRoleUpdateSchema.safeParse({
+    userId: formData.get("userId"),
+    role: formData.get("role"),
+    page: formData.get("page"),
+    q: formData.get("q"),
+  });
+}
+
+export function parseUserStatusUpdateForm(formData: FormData) {
+  return userStatusUpdateSchema.safeParse({
+    userId: formData.get("userId"),
+    status: formData.get("status"),
+    page: formData.get("page"),
+    q: formData.get("q"),
+  });
+}
+
+export function parseUserPasswordResetForm(formData: FormData) {
+  return userPasswordResetSchema.safeParse({
+    userId: formData.get("userId"),
+    nextPassword: formData.get("nextPassword"),
+    page: formData.get("page"),
+    q: formData.get("q"),
   });
 }
 

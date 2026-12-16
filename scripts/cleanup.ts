@@ -9,7 +9,7 @@ async function main() {
   );
 
   const [sessions, throttles] = await prisma.$transaction([
-    prisma.adminSession.deleteMany({
+    prisma.session.deleteMany({
       where: {
         OR: [
           { expiresAt: { lt: now } },
