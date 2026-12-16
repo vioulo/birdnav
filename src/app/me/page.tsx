@@ -6,6 +6,7 @@ import {
   createCategoryAction,
   deleteBookmarkAction,
   deleteCategoryAction,
+  importBookmarksAction,
   logoutUserAction,
   moveBookmarkAction,
   moveCategoryAction,
@@ -282,10 +283,46 @@ export default async function MePage({
                   </select>
                   <input className="input" name="note" placeholder="备注（可选）" maxLength={500} />
                   <input className="input" name="iconUrl" placeholder="图标地址（可选）" />
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="fetchIcon" defaultChecked />
+                    自动抓取图标
+                  </label>
                   <button className="button-primary w-full" type="submit">
                     添加
                   </button>
                 </form>
+              </section>
+
+              <section className="tech-panel-strong p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+                  导入 / 导出
+                </h2>
+                <form action={importBookmarksAction} className="mt-3 space-y-2" encType="multipart/form-data">
+                  <input type="hidden" name="page" value={page} />
+                  <input type="hidden" name="cat" value={catId ?? ""} />
+                  <input type="hidden" name="q" value={keyword} />
+                  <input
+                    className="input"
+                    name="file"
+                    type="file"
+                    accept=".html,.htm,text/html"
+                    required
+                  />
+                  <button className="button-primary w-full" type="submit">
+                    导入书签 HTML
+                  </button>
+                  <small className="admin-settings-note block">
+                    支持浏览器导出的书签文件，最大 2 MB、5000 条；按链接去重。
+                  </small>
+                </form>
+                <div className="mt-3 flex gap-2">
+                  <a className="button-secondary flex-1" href="/api/me/export?format=html">
+                    导出 HTML
+                  </a>
+                  <a className="button-secondary flex-1" href="/api/me/export?format=json">
+                    备份 JSON
+                  </a>
+                </div>
               </section>
             </aside>
 

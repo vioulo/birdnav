@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 
 import { buildMeHref } from "@/app/me/schema";
 import { logoutSession, requireUser } from "@/lib/auth";
+import { discoverSiteIconUrl } from "@/lib/site-icon";
+import { importBookmarksHtml, IMPORT_MAX_BYTES } from "@/services/users/user-transfer-service";
 import {
   createOwnBookmark,
   createOwnCategory,
@@ -127,9 +129,15 @@ export async function deleteCategoryAction(formData: FormData) {
 export async function createBookmarkAction(formData: FormData) {
   const user = await requireUser();
   const back = readReturnPath(formData);
+  const input = readBookmarkForm(formData);
+  const iconUrl =
+    !input.iconUrl && formData.get("fetchIcon") === "on"
+      ? // Reuses the SSRF-guarded fetcher used by the site admin.
+        (await discoverSiteIconUrl(input.url)) ?? ""
+      : input.iconUrl;
 
   try {
-    await createOwnBookmark(user.id, readBookmarkForm(formData));
+    await createOwnBookmark(user.id, { ...input, iconUrl });
   } catch (error) {
     const message = error instanceof Error ? error.message : "创建书签失败。";
     redirect(buildMeHref({ ...back, error: message }));
@@ -204,6 +212,34 @@ export async function deleteBookmarkAction(formData: FormData) {
 
   revalidateSpacePaths();
   redirect(buildMeHref({ ...back, success: "书签已删除。" }));
+}
+
+export async function importBookmarksAction(formData: FormData) {
+  const user = await requireUser();
+  const back = readReturnPath(formData);
+  const file = formData.get("file");
+
+  if (!(file instanceof File) || !file.size) {
+    redirect(buildMeHref({ ...back, error: "请选择书签 HTML 文件。" }));
+  }
+
+  if (file.size > IMPORT_MAX_BYTES) {
+    redirect(buildMeHref({ ...back, error: "文件超过 2 MB 上限。" }));
+  }
+
+  const result = await importBookmarksHtml(user.id, await file.text());
+
+  if (!result.ok) {
+    redirect(buildMeHref({ ...back, error: result.message }));
+  }
+
+  revalidateSpacePaths();
+  redirect(
+    buildMeHref({
+      ...back,
+      success: `导入完成：新增 ${result.created} 条，跳过 ${result.skipped} 条，分类 ${result.folders} 个。`,
+    }),
+  );
 }
 
 export async function logoutUserAction() {
