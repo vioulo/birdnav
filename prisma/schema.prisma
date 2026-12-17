@@ -47,6 +47,7 @@ enum EmailTokenPurpose {
 }
 
 enum SubmissionStatus {
+  NONE
   PENDING
   APPROVED
   REJECTED
@@ -59,41 +60,42 @@ enum MailOutboxStatus {
 }
 
 model User {
-  id                Int               @id @default(autoincrement())
-  username          String            @unique @db.VarChar(64)
-  email             String?           @unique @db.VarChar(191)
-  emailVerifiedAt   DateTime?         @map("email_verified_at")
-  displayName       String?           @map("display_name") @db.VarChar(120)
-  slug              String?           @unique @db.VarChar(120)
-  bio               String?           @db.VarChar(500)
-  avatarUrl         String?           @map("avatar_url") @db.VarChar(500)
-  status            UserStatus        @default(ACTIVE)
-  profileVisibility ProfileVisibility @default(PRIVATE) @map("profile_visibility")
-  passwordHash      String            @map("password_hash") @db.VarChar(255)
-  role              UserRole          @default(USER)
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
-  auditLogs         AuditLog[]
-  sessions          Session[]
-  emailTokens       EmailToken[]
-  categories        UserCategory[]
-  bookmarks         Bookmark[]
-  submissions       Submission[]    @relation("SubmissionOwner")
-  reviewedSubmissions Submission[]  @relation("SubmissionReviewer")
-  notifications     Notification[]
-  siteRatings       SiteRating[]
+  id                  Int               @id @default(autoincrement())
+  username            String            @unique @db.VarChar(64)
+  email               String?           @unique @db.VarChar(191)
+  emailVerifiedAt     DateTime?         @map("email_verified_at")
+  displayName         String?           @map("display_name") @db.VarChar(120)
+  slug                String?           @unique @db.VarChar(120)
+  bio                 String?           @db.VarChar(500)
+  avatarUrl           String?           @map("avatar_url") @db.VarChar(500)
+  status              UserStatus        @default(ACTIVE)
+  profileVisibility   ProfileVisibility @default(PRIVATE) @map("profile_visibility")
+  passwordHash        String            @map("password_hash") @db.VarChar(255)
+  role                UserRole          @default(USER)
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+  auditLogs           AuditLog[]
+  sessions            Session[]
+  emailTokens         EmailToken[]
+  categories          UserCategory[]
+  bookmarks           Bookmark[]
+  submissions         Submission[]      @relation("SubmissionOwner")
+  reviewedSubmissions Submission[]      @relation("SubmissionReviewer")
+  reviewedBookmarks   Bookmark[]        @relation("BookmarkReviewer")
+  notifications       Notification[]
+  siteRatings         SiteRating[]
 
   @@map("users")
 }
 
 model UserCategory {
-  id        Int      @id @default(autoincrement())
-  ownerId   Int      @map("owner_id")
-  name      String   @db.VarChar(120)
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  id        Int        @id @default(autoincrement())
+  ownerId   Int        @map("owner_id")
+  name      String     @db.VarChar(120)
+  sortOrder Int        @default(0) @map("sort_order")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   bookmarks Bookmark[]
 
   @@index([ownerId, sortOrder])
@@ -101,26 +103,33 @@ model UserCategory {
 }
 
 model Bookmark {
-  id         Int          @id @default(autoincrement())
-  ownerId    Int          @map("owner_id")
-  catId      Int?         @map("cat_id")
-  siteId     Int?         @map("site_id")
-  title      String       @db.VarChar(160)
-  url        String       @db.VarChar(500)
-  iconUrl    String?      @map("icon_url") @db.VarChar(500)
-  note       String?      @db.VarChar(500)
-  visibility Visibility   @default(PRIVATE)
-  status     ContentStatus @default(ACTIVE)
-  sortOrder  Int          @default(0) @map("sort_order")
-  createdAt  DateTime     @default(now()) @map("created_at")
-  updatedAt  DateTime     @updatedAt @map("updated_at")
-  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  category   UserCategory? @relation(fields: [catId], references: [id], onDelete: SetNull)
-  site       Site?        @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  submissions Submission[]
+  id               Int              @id @default(autoincrement())
+  ownerId          Int              @map("owner_id")
+  catId            Int?             @map("cat_id")
+  siteId           Int?             @map("site_id")
+  title            String           @db.VarChar(160)
+  url              String           @db.VarChar(500)
+  iconUrl          String?          @map("icon_url") @db.VarChar(500)
+  note             String?          @db.VarChar(500)
+  visibility       Visibility       @default(PRIVATE)
+  status           ContentStatus    @default(ACTIVE)
+  submissionStatus SubmissionStatus @default(NONE) @map("submission_status")
+  submittedAt      DateTime?        @map("submitted_at")
+  reviewedAt       DateTime?        @map("reviewed_at")
+  reviewedById     Int?             @map("reviewed_by_id")
+  reviewNote       String?          @map("review_note") @db.VarChar(500)
+  sortOrder        Int              @default(0) @map("sort_order")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  owner            User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category         UserCategory?    @relation(fields: [catId], references: [id], onDelete: SetNull)
+  site             Site?            @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  reviewedBy       User?            @relation("BookmarkReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  submissions      Submission[]
 
   @@index([ownerId, catId, sortOrder])
   @@index([ownerId, visibility, status])
+  @@index([submissionStatus, submittedAt])
   @@map("bookmarks")
 }
 
@@ -208,26 +217,26 @@ model Category {
 }
 
 model Site {
-  id          Int       @id @default(autoincrement())
-  catId       Int       @map("cat_id")
-  name        String    @db.VarChar(160)
-  slug        String    @unique @db.VarChar(191)
-  url         String    @db.VarChar(500)
-  iconUrl     String?   @map("icon_url") @db.VarChar(500)
-  description String?   @db.VarChar(500)
-  isFeatured  Boolean   @default(false) @map("is_featured")
-  featureImage String?  @map("feature_image") @db.VarChar(500)
-  sortOrder   Int       @default(0) @map("sort_order")
-  isPublished Boolean   @default(true) @map("is_published")
-  publishedAt DateTime? @map("published_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  category    Category  @relation(fields: [catId], references: [id], onDelete: Cascade)
-  bookmarks   Bookmark[]
-  submissions Submission[]
-  ratings     SiteRating[]
-  rating      Float        @default(0)
-  ratingCount Int          @default(0) @map("rating_count")
+  id           Int          @id @default(autoincrement())
+  catId        Int          @map("cat_id")
+  name         String       @db.VarChar(160)
+  slug         String       @unique @db.VarChar(191)
+  url          String       @unique @db.VarChar(500)
+  iconUrl      String?      @map("icon_url") @db.VarChar(500)
+  description  String?      @db.VarChar(500)
+  isFeatured   Boolean      @default(false) @map("is_featured")
+  featureImage String?      @map("feature_image") @db.VarChar(500)
+  sortOrder    Int          @default(0) @map("sort_order")
+  isPublished  Boolean      @default(true) @map("is_published")
+  publishedAt  DateTime?    @map("published_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  category     Category     @relation(fields: [catId], references: [id], onDelete: Cascade)
+  bookmarks    Bookmark[]
+  submissions  Submission[]
+  ratings      SiteRating[]
+  rating       Float        @default(0)
+  ratingCount  Int          @default(0) @map("rating_count")
 
   @@index([catId])
   @@map("sites")
@@ -244,15 +253,15 @@ model Option {
 }
 
 model AuditLog {
-  id          Int      @id @default(autoincrement())
-  userId      Int?     @map("user_id")
-  action      String   @db.VarChar(120)
-  targetType  String   @map("target_type") @db.VarChar(80)
-  targetId    String?  @map("target_id") @db.VarChar(120)
-  summary     String   @db.VarChar(255)
-  payload     String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  action     String   @db.VarChar(120)
+  targetType String   @map("target_type") @db.VarChar(80)
+  targetId   String?  @map("target_id") @db.VarChar(120)
+  summary    String   @db.VarChar(255)
+  payload    String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
   @@index([targetType, createdAt])
@@ -260,16 +269,16 @@ model AuditLog {
 }
 
 model Session {
-  id        String    @id @db.VarChar(64)
-  tokenHash String    @unique @map("token_hash") @db.Char(64)
-  userId    Int       @map("user_id")
-  audience  Audience  @default(ADMIN)
-  expiresAt DateTime  @map("expires_at")
-  revokedAt DateTime? @map("revoked_at")
+  id         String    @id @db.VarChar(64)
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  userId     Int       @map("user_id")
+  audience   Audience  @default(ADMIN)
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
   lastSeenAt DateTime? @map("last_seen_at")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
   @@index([expiresAt])
@@ -278,13 +287,13 @@ model Session {
 }
 
 model AuthThrottle {
-  scopeKey      String    @id @map("scope_key") @db.VarChar(191)
-  attempts      Int       @default(0)
-  blockedUntil  DateTime? @map("blocked_until")
-  windowStartedAt DateTime @default(now()) @map("window_started_at")
-  lastAttemptAt DateTime  @default(now()) @map("last_attempt_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  scopeKey        String    @id @map("scope_key") @db.VarChar(191)
+  attempts        Int       @default(0)
+  blockedUntil    DateTime? @map("blocked_until")
+  windowStartedAt DateTime  @default(now()) @map("window_started_at")
+  lastAttemptAt   DateTime  @default(now()) @map("last_attempt_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   @@index([blockedUntil])
   @@map("auth_throttles")

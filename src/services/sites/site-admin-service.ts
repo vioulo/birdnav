@@ -1,4 +1,5 @@
 import { recordAuditLog } from "@/lib/audit";
+import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
 import { getActionErrorMessage } from "@/lib/db-errors";
 import { prisma } from "@/lib/prisma";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
@@ -66,7 +67,7 @@ export function parseBulkSiteLine(line: string) {
 
     return {
       name: (urlPart ? namePart : "") || inferSiteName(normalizedUrl),
-      url: normalizedUrl,
+      url: normalizeBookmarkUrl(normalizedUrl),
     };
   } catch {
     return null;
@@ -120,14 +121,25 @@ export async function createAdminSite(params: {
   isFeatured: boolean;
   isPublished: boolean;
 }) {
-  const siteSlug = params.slug || (await createUniqueSiteSlug(buildDefaultSiteSlug(params.url)));
+  const normalizedUrl = normalizeBookmarkUrl(params.url);
+  const existingUrl = await prisma.site.findUnique({
+    where: { url: normalizedUrl },
+    select: { id: true },
+  });
+
+  if (existingUrl) {
+    throw new Error("该站点 URL 已存在。");
+  }
+
+  const siteSlug =
+    params.slug || (await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl)));
 
   if (params.slug && !(await isSiteSlugAvailable(siteSlug))) {
     throw new Error("站点 Slug 已存在，请换一个。");
   }
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
-    await discoverSiteIconAndDescription(params.url);
+    await discoverSiteIconAndDescription(normalizedUrl);
   const resolvedIconUrl = params.iconUrl || discoveredIcon;
   const resolvedDescription = params.description || discoveredDescription;
 
@@ -136,7 +148,7 @@ export async function createAdminSite(params: {
       catId: params.catId,
       name: params.name,
       slug: siteSlug,
-      url: params.url,
+      url: normalizedUrl,
       iconUrl: resolvedIconUrl,
       description: resolvedDescription || null,
       featureImage: params.featureImage || null,
@@ -179,23 +191,34 @@ export async function updateAdminSite(params: {
   sortOrder: number;
   isPublished: boolean;
 }) {
-  const siteSlug = params.slug || buildDefaultSiteSlug(params.url);
+  const normalizedUrl = normalizeBookmarkUrl(params.url);
+  const siteSlug = params.slug || buildDefaultSiteSlug(normalizedUrl);
 
   if (!(await isSiteSlugAvailable(siteSlug, params.siteId))) {
     throw new Error("站点 Slug 已存在，请换一个。");
   }
 
-  const currentSite = await prisma.site.findUnique({
-    where: { id: params.siteId },
-    select: { isPublished: true, publishedAt: true },
-  });
+  const [currentSite, existingUrl] = await Promise.all([
+    prisma.site.findUnique({
+      where: { id: params.siteId },
+      select: { isPublished: true, publishedAt: true },
+    }),
+    prisma.site.findUnique({
+      where: { url: normalizedUrl },
+      select: { id: true },
+    }),
+  ]);
+
+  if (existingUrl && existingUrl.id !== params.siteId) {
+    throw new Error("该站点 URL 已存在。");
+  }
 
   if (!currentSite) {
     throw new Error("站点不存在。");
   }
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
-    await discoverSiteIconAndDescription(params.url);
+    await discoverSiteIconAndDescription(normalizedUrl);
   const resolvedIconUrl = params.iconUrl || discoveredIcon;
   const resolvedDescription = params.description || discoveredDescription;
   const publishedAt = params.isPublished
@@ -210,7 +233,7 @@ export async function updateAdminSite(params: {
       catId: params.catId,
       name: params.name,
       slug: siteSlug,
-      url: params.url,
+      url: normalizedUrl,
       iconUrl: resolvedIconUrl,
       description: resolvedDescription || null,
       featureImage: params.featureImage || null,

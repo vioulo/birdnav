@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { attemptUserLogin, getCurrentUser } from "@/lib/auth";
+import { attemptUserLogin, ensureAdminSessionForUser, getCurrentUser } from "@/lib/auth";
 import { getHeaderNavLinks } from "@/lib/navigation";
 import { getOptionValue, parseFooterLinks } from "@/lib/options";
 import { getThemeMode } from "@/lib/theme";
@@ -46,7 +46,8 @@ async function handleLogin(formData: FormData) {
     );
   }
 
-  redirect(safeNext);
+  const adminSessionReady = await ensureAdminSessionForUser(result.userId);
+  redirect(next ? safeNext : adminSessionReady ? "/admin" : safeNext);
 }
 
 export default async function LoginPage({

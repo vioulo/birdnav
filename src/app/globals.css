@@ -2345,12 +2345,51 @@ html[data-theme-canvas="running"] *::after {
   white-space: nowrap;
 }
 
+.admin-data-table-columns.is-bookmark-table,
+.admin-record-summary.is-bookmark-row {
+  grid-template-columns:
+    minmax(88px, auto)
+    minmax(180px, 1.6fr)
+    minmax(90px, 0.6fr)
+    minmax(72px, 0.5fr)
+    minmax(110px, 0.8fr)
+    40px;
+  column-gap: 16px;
+}
+
+.admin-record-summary.is-bookmark-row > .admin-status-pill {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.admin-data-table-columns.is-category-edit-table,
+.admin-record-summary.is-category-edit-row {
+  grid-template-columns:
+    32px
+    minmax(150px, 1.3fr)
+    minmax(80px, 0.5fr)
+    minmax(70px, 0.4fr)
+    minmax(100px, 0.8fr)
+    minmax(100px, 0.8fr)
+    40px;
+  column-gap: 12px;
+}
+
+.admin-record-summary.is-category-edit-row .admin-category-swatch {
+  color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
 .admin-data-table-columns span:last-child {
   text-align: right;
 }
 
 .admin-record-list {
   display: grid;
+}
+
+.admin-record-list > .admin-record + .admin-record {
+  border-top: 1px solid var(--color-line);
 }
 
 .admin-skeleton-toolbar {
@@ -3212,6 +3251,58 @@ html[data-theme-canvas="running"] *::after {
   border: 1px solid currentColor;
 }
 
+.notice-item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  transition: background-color 120ms ease;
+}
+
+.notice-item:hover {
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+}
+
+.notice-marker {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border: 1px solid var(--color-line-strong);
+  background: transparent;
+}
+
+.notice-item.is-unread {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
+.notice-item.is-unread:hover {
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+
+.notice-item.is-unread .notice-marker {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+
+.notice-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent-strong);
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
 @media (min-width: 768px) {
   .admin-form-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3322,6 +3413,24 @@ html[data-theme-canvas="running"] *::after {
   .admin-skeleton-row.is-site-skeleton > :nth-child(8) {
     display: none;
   }
+
+  /* 中等宽度下个人分类表收起“创建时间”列，避免行宽超出容器 */
+  .admin-data-table-columns.is-category-edit-table,
+  .admin-record-summary.is-category-edit-row {
+    grid-template-columns:
+      32px
+      minmax(120px, 1.3fr)
+      minmax(72px, 0.5fr)
+      minmax(64px, 0.4fr)
+      minmax(92px, 0.8fr)
+      40px;
+    column-gap: 10px;
+  }
+
+  .admin-data-table-columns.is-category-edit-table > :nth-child(5),
+  .admin-record-summary.is-category-edit-row > :nth-child(5) {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -3426,7 +3535,9 @@ html[data-theme-canvas="running"] *::after {
   .admin-record-summary,
   .admin-record-summary.is-site-row,
   .admin-record-summary.is-cat-row,
-  .admin-record-summary.is-user-row {
+  .admin-record-summary.is-user-row,
+  .admin-record-summary.is-bookmark-row,
+  .admin-record-summary.is-category-edit-row {
     grid-template-columns: 34px minmax(0, 1fr);
   }
 
@@ -3460,6 +3571,12 @@ html[data-theme-canvas="running"] *::after {
   .admin-overview-row > .admin-mini-bar {
     grid-column: 1 / -1;
     justify-content: flex-start;
+    padding-left: 44px;
+  }
+
+  .admin-record-summary.is-user-row > .admin-record-main,
+  .admin-record-summary.is-bookmark-row > .admin-record-main {
+    grid-column: 1 / -1;
     padding-left: 44px;
   }
 

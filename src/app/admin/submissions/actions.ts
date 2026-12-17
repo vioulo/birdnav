@@ -31,7 +31,7 @@ export async function approveSubmissionAction(formData: FormData) {
   }
 
   try {
-    await approveSubmission({ adminId: admin.id, submissionId: id, catId });
+    await approveSubmission({ adminId: admin.id, bookmarkId: id, catId });
   } catch (error) {
     searchParams.set("error", error instanceof Error ? error.message : "审核失败。");
     redirect(`/admin/submissions?${searchParams.toString()}`);
@@ -50,7 +50,7 @@ export async function rejectSubmissionAction(formData: FormData) {
   const searchParams = readBack(formData);
 
   try {
-    await rejectSubmission({ adminId: admin.id, submissionId: id, reason });
+    await rejectSubmission({ adminId: admin.id, bookmarkId: id, reason });
   } catch (error) {
     searchParams.set("error", error instanceof Error ? error.message : "审核失败。");
     redirect(`/admin/submissions?${searchParams.toString()}`);

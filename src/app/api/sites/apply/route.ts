@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 
+import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
 import { getActionErrorMessage } from "@/lib/db-errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/public-rate-limit";
@@ -45,20 +46,6 @@ async function readRequestJson(request: NextRequest) {
   } catch {
     return null;
   }
-}
-
-function getUrlLookupVariants(url: string) {
-  try {
-    const parsedUrl = new URL(url);
-
-    if (parsedUrl.pathname === "/" && !parsedUrl.search) {
-      return [parsedUrl.origin, `${parsedUrl.origin}/`];
-    }
-  } catch {
-    // Validation has already handled malformed URLs.
-  }
-
-  return [url];
 }
 
 async function getNextSiteSortOrder() {
@@ -112,6 +99,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { catId, name, url, iconUrl, description } = parsed.data;
+  const normalizedUrl = normalizeBookmarkUrl(url);
   const category = await prisma.category.findUnique({
     where: { id: catId },
     select: { id: true },
@@ -121,15 +109,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: false, message: "分类不存在。" }, { status: 400 });
   }
 
-  const existingSite = await prisma.site.findFirst({
-    where: {
-      url: {
-        in: getUrlLookupVariants(url),
-      },
-    },
-    select: {
-      id: true,
-    },
+  const existingSite = await prisma.site.findUnique({
+    where: { url: normalizedUrl },
+    select: { id: true },
   });
 
   if (existingSite) {
@@ -141,10 +123,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const [resolvedIconUrl, resolvedDescription] = await Promise.all([
-      iconUrl ? Promise.resolve(iconUrl) : discoverSiteIconUrl(url),
-      description ? Promise.resolve(description) : discoverSiteDescription(url),
+      iconUrl ? Promise.resolve(iconUrl) : discoverSiteIconUrl(normalizedUrl),
+      description ? Promise.resolve(description) : discoverSiteDescription(normalizedUrl),
     ]);
-    const slug = await createUniqueSiteSlug(buildDefaultSiteSlug(url));
+    const slug = await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl));
     const sortOrder = await getNextSiteSortOrder();
 
     await prisma.site.create({
@@ -152,7 +134,7 @@ export async function POST(request: NextRequest) {
         catId,
         name,
         slug,
-        url,
+        url: normalizedUrl,
         iconUrl: resolvedIconUrl,
         description: resolvedDescription || null,
         isFeatured: false,

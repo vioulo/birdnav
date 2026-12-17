@@ -1,5 +1,7 @@
 import "server-only";
 
+import { Prisma } from "@prisma/client";
+
 import { recordAuditLog } from "@/lib/audit";
 import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
 import { queueMail } from "@/lib/mail-queue";
@@ -39,7 +41,6 @@ export async function createNotification(params: {
 export async function submitBookmarkForReview(params: {
   ownerId: number;
   bookmarkId: number;
-  note?: string;
 }) {
   const bookmark = await prisma.bookmark.findFirst({
     where: { id: params.bookmarkId, ownerId: params.ownerId },
@@ -49,101 +50,135 @@ export async function submitBookmarkForReview(params: {
     return { ok: false as const, message: "书签不存在。" };
   }
 
-  const pending = await prisma.submission.findFirst({
-    where: { bookmarkId: bookmark.id, status: "PENDING" },
-    select: { id: true },
-  });
-
-  if (pending) {
+  if (bookmark.submissionStatus === "PENDING") {
     return { ok: false as const, message: "该收藏已在审核队列中。" };
   }
 
-  const existingSite = await prisma.site.findFirst({
+  if (bookmark.submissionStatus === "APPROVED") {
+    return { ok: false as const, message: "该收藏已收录到公开导航。" };
+  }
+
+  const existingSite = await prisma.site.findUnique({
     where: { url: normalizeBookmarkUrl(bookmark.url) },
     select: { id: true },
   });
 
-  const submission = await prisma.submission.create({
+  await prisma.bookmark.update({
+    where: { id: bookmark.id },
     data: {
-      ownerId: params.ownerId,
-      bookmarkId: bookmark.id,
-      siteId: existingSite?.id ?? null,
-      title: bookmark.title,
-      url: bookmark.url,
-      note: params.note?.slice(0, 500) || bookmark.note,
+      submissionStatus: "PENDING",
+      submittedAt: new Date(),
+      reviewedAt: null,
+      reviewedById: null,
+      reviewNote: null,
     },
   });
 
-  return { ok: true as const, submissionId: submission.id, duplicateOfSiteId: existingSite?.id };
+  return { ok: true as const, bookmarkId: bookmark.id, duplicateOfSiteId: existingSite?.id };
+}
+
+async function ensurePublicSite(params: {
+  bookmark: {
+    id: number;
+    title: string;
+    url: string;
+    note: string | null;
+    iconUrl: string | null;
+  };
+  catId: number;
+}) {
+  const normalizedUrl = normalizeBookmarkUrl(params.bookmark.url);
+  const existingSite = await prisma.site.findUnique({
+    where: { url: normalizedUrl },
+  });
+
+  if (existingSite) {
+    return { site: existingSite, created: false };
+  }
+
+  try {
+    const site = await prisma.site.create({
+      data: {
+        catId: params.catId,
+        name: params.bookmark.title.slice(0, 160),
+        slug: await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl)),
+        url: normalizedUrl,
+        iconUrl: params.bookmark.iconUrl,
+        description: params.bookmark.note?.slice(0, 500) || null,
+        isPublished: true,
+        publishedAt: new Date(),
+      },
+    });
+
+    return { site, created: true };
+  } catch (error) {
+    // Concurrent approvals of the same URL can race on the unique index.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const site = await prisma.site.findUniqueOrThrow({ where: { url: normalizedUrl } });
+      return { site, created: false };
+    }
+
+    throw error;
+  }
 }
 
 export async function approveSubmission(params: {
   adminId: number;
-  submissionId: number;
+  bookmarkId: number;
   catId: number;
 }) {
-  const submission = await prisma.submission.findUnique({
-    where: { id: params.submissionId },
+  const bookmark = await prisma.bookmark.findUnique({
+    where: { id: params.bookmarkId },
   });
 
-  if (!submission || submission.status !== "PENDING") {
+  if (!bookmark || bookmark.submissionStatus !== "PENDING") {
     throw new Error("提交不存在或已处理。");
   }
 
-  const existingSite = await prisma.site.findFirst({
-    where: { url: normalizeBookmarkUrl(submission.url) },
+  const { site, created } = await ensurePublicSite({
+    bookmark: {
+      id: bookmark.id,
+      title: bookmark.title,
+      url: bookmark.url,
+      note: bookmark.note,
+      iconUrl: bookmark.iconUrl,
+    },
+    catId: params.catId,
   });
 
-  const site = existingSite
-    ? existingSite
-    : await prisma.site.create({
-        data: {
-          catId: params.catId,
-          name: submission.title.slice(0, 160),
-          slug: await createUniqueSiteSlug(buildDefaultSiteSlug(submission.url)),
-          url: submission.url.slice(0, 500),
-          description: submission.note?.slice(0, 500) || null,
-          isPublished: true,
-          publishedAt: new Date(),
-        },
-      });
-
-  await prisma.$transaction([
-    prisma.submission.update({
-      where: { id: submission.id },
-      data: {
-        status: "APPROVED",
-        siteId: site.id,
-        reviewedById: params.adminId,
-        reviewedAt: new Date(),
-      },
-    }),
-    prisma.bookmark.updateMany({
-      where: { id: submission.bookmarkId ?? -1 },
-      data: { status: "ACTIVE", siteId: site.id, visibility: "PUBLIC" },
-    }),
-  ]);
+  await prisma.bookmark.update({
+    where: { id: bookmark.id },
+    data: {
+      submissionStatus: "APPROVED",
+      siteId: site.id,
+      visibility: "PUBLIC",
+      status: "ACTIVE",
+      reviewedById: params.adminId,
+      reviewedAt: new Date(),
+      reviewNote: null,
+    },
+  });
 
   await recordAuditLog({
     userId: params.adminId,
     action: "submission.approve",
-    targetType: "submission",
-    targetId: submission.id,
-    summary: `通过提交 ${submission.title}`,
-    payload: { siteId: site.id, createdSite: !existingSite },
+    targetType: "bookmark",
+    targetId: bookmark.id,
+    summary: `通过提交 ${bookmark.title}`,
+    payload: { siteId: site.id, createdSite: created },
   });
 
   await createNotification({
-    userId: submission.ownerId,
+    userId: bookmark.ownerId,
     title: "提交已通过",
-    body: `你提交的「${submission.title}」已收录到导航站。`,
+    body: `你提交的「${bookmark.title}」已收录到导航站。`,
     link: `/site/${site.slug}`,
   });
 }
 
 export async function rejectSubmission(params: {
   adminId: number;
-  submissionId: number;
+  bookmarkId: number;
   reason: string;
 }) {
   const reason = params.reason.trim().slice(0, 500);
@@ -152,18 +187,18 @@ export async function rejectSubmission(params: {
     throw new Error("驳回必须填写原因。");
   }
 
-  const submission = await prisma.submission.findUnique({
-    where: { id: params.submissionId },
+  const bookmark = await prisma.bookmark.findUnique({
+    where: { id: params.bookmarkId },
   });
 
-  if (!submission || submission.status !== "PENDING") {
+  if (!bookmark || bookmark.submissionStatus !== "PENDING") {
     throw new Error("提交不存在或已处理。");
   }
 
-  await prisma.submission.update({
-    where: { id: submission.id },
+  await prisma.bookmark.update({
+    where: { id: bookmark.id },
     data: {
-      status: "REJECTED",
+      submissionStatus: "REJECTED",
       reviewNote: reason,
       reviewedById: params.adminId,
       reviewedAt: new Date(),
@@ -173,17 +208,17 @@ export async function rejectSubmission(params: {
   await recordAuditLog({
     userId: params.adminId,
     action: "submission.reject",
-    targetType: "submission",
-    targetId: submission.id,
-    summary: `驳回提交 ${submission.title}`,
+    targetType: "bookmark",
+    targetId: bookmark.id,
+    summary: `驳回提交 ${bookmark.title}`,
     payload: { reason },
   });
 
   await createNotification({
-    userId: submission.ownerId,
+    userId: bookmark.ownerId,
     title: "提交被驳回",
-    body: `「${submission.title}」未通过审核：${reason}`,
-    link: "/me",
+    body: `「${bookmark.title}」未通过审核：${reason}`,
+    link: "/me/bookmarks",
   });
 }
 
@@ -193,4 +228,3 @@ export async function markNotificationsRead(userId: number) {
     data: { readAt: new Date() },
   });
 }
-

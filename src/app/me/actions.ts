@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { buildMeHref } from "@/app/me/schema";
-import { logoutSession, requireUser } from "@/lib/auth";
+import { logoutAllSessions, requireUser } from "@/lib/auth";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
 import {
   markNotificationsRead,
@@ -17,7 +17,6 @@ import {
   deleteOwnBookmark,
   deleteOwnCategory,
   moveOwnBookmark,
-  moveOwnCategory,
   setOwnBookmarkVisibility,
   updateOwnBookmark,
   updateOwnCategory,
@@ -57,77 +56,76 @@ function readBookmarkForm(formData: FormData) {
 
 function revalidateSpacePaths() {
   revalidatePath("/me");
+  revalidatePath("/me/bookmarks");
+  revalidatePath("/me/categories");
+  revalidatePath("/me/notifications");
 }
+
+function buildCategoryHref(params: { success?: string; error?: string }) {
+  const searchParams = new URLSearchParams();
+
+  if (params.success) {
+    searchParams.set("success", params.success);
+  }
+
+  if (params.error) {
+    searchParams.set("error", params.error);
+  }
+
+  const query = searchParams.toString();
+  return query ? `/me/categories?${query}` : "/me/categories";
+}
+
 
 export async function createCategoryAction(formData: FormData) {
   const user = await requireUser();
   const name = String(formData.get("name") ?? "").trim();
-  const back = readReturnPath(formData);
 
   if (!name || name.length > 120) {
-    redirect(buildMeHref({ ...back, error: "分类名称不能为空且不能超过 120 字。" }));
+    redirect(buildCategoryHref({ error: "分类名称不能为空且不能超过 120 字。" }));
   }
 
   try {
     await createOwnCategory(user.id, name);
   } catch (error) {
     const message = error instanceof Error ? error.message : "创建分类失败。";
-    redirect(buildMeHref({ ...back, error: message }));
+    redirect(buildCategoryHref({ error: message }));
   }
 
   revalidateSpacePaths();
-  redirect(buildMeHref({ ...back, success: "分类已创建。" }));
+  redirect(buildCategoryHref({ success: "分类已创建。" }));
 }
 
 export async function updateCategoryAction(formData: FormData) {
   const user = await requireUser();
   const id = Number(formData.get("id"));
   const name = String(formData.get("name") ?? "").trim();
-  const back = readReturnPath(formData);
 
   if (!id || !name) {
-    redirect(buildMeHref({ ...back, error: "分类参数无效。" }));
+    redirect(buildCategoryHref({ error: "分类参数无效。" }));
   }
 
   try {
     await updateOwnCategory(user.id, id, name);
   } catch (error) {
     const message = error instanceof Error ? error.message : "更新分类失败。";
-    redirect(buildMeHref({ ...back, error: message }));
+    redirect(buildCategoryHref({ error: message }));
   }
 
   revalidateSpacePaths();
-  redirect(buildMeHref({ ...back, success: "分类已更新。" }));
-}
-
-export async function moveCategoryAction(formData: FormData) {
-  const user = await requireUser();
-  const id = Number(formData.get("id"));
-  const delta = Number(formData.get("delta")) || 0;
-  const back = readReturnPath(formData);
-
-  try {
-    await moveOwnCategory(user.id, id, delta);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "排序失败。";
-    redirect(buildMeHref({ ...back, error: message }));
-  }
-
-  revalidateSpacePaths();
-  redirect(buildMeHref(back));
+  redirect(buildCategoryHref({ success: "分类已更新。" }));
 }
 
 export async function deleteCategoryAction(formData: FormData) {
   const user = await requireUser();
   const id = Number(formData.get("id"));
-  const back = readReturnPath(formData);
 
   if (id) {
     await deleteOwnCategory(user.id, id);
   }
 
   revalidateSpacePaths();
-  redirect(buildMeHref({ ...back, success: "分类已删除，其中书签保留为未分类。" }));
+  redirect(buildCategoryHref({ success: "分类已删除，其中书签保留为未分类。" }));
 }
 
 export async function createBookmarkAction(formData: FormData) {
@@ -220,27 +218,25 @@ export async function deleteBookmarkAction(formData: FormData) {
 
 export async function importBookmarksAction(formData: FormData) {
   const user = await requireUser();
-  const back = readReturnPath(formData);
   const file = formData.get("file");
 
   if (!(file instanceof File) || !file.size) {
-    redirect(buildMeHref({ ...back, error: "请选择书签 HTML 文件。" }));
+    redirect(buildMeHref({ error: "请选择书签 HTML 文件。" }));
   }
 
   if (file.size > IMPORT_MAX_BYTES) {
-    redirect(buildMeHref({ ...back, error: "文件超过 2 MB 上限。" }));
+    redirect(buildMeHref({ error: "文件超过 2 MB 上限。" }));
   }
 
   const result = await importBookmarksHtml(user.id, await file.text());
 
   if (!result.ok) {
-    redirect(buildMeHref({ ...back, error: result.message }));
+    redirect(buildMeHref({ error: result.message }));
   }
 
   revalidateSpacePaths();
   redirect(
     buildMeHref({
-      ...back,
       success: `导入完成：新增 ${result.created} 条，跳过 ${result.skipped} 条，分类 ${result.folders} 个。`,
     }),
   );
@@ -249,14 +245,13 @@ export async function importBookmarksAction(formData: FormData) {
 export async function submitBookmarkAction(formData: FormData) {
   const user = await requireUser();
   const id = Number(formData.get("id"));
-  const note = String(formData.get("note") || "").trim();
   const back = readReturnPath(formData);
 
   if (!id) {
     redirect(buildMeHref({ ...back, error: "书签参数无效。" }));
   }
 
-  const result = await submitBookmarkForReview({ ownerId: user.id, bookmarkId: id, note });
+  const result = await submitBookmarkForReview({ ownerId: user.id, bookmarkId: id });
 
   if (!result.ok) {
     redirect(buildMeHref({ ...back, error: result.message }));
@@ -273,15 +268,14 @@ export async function submitBookmarkAction(formData: FormData) {
   );
 }
 
-export async function markNotificationsReadAction(formData: FormData) {
+export async function markNotificationsReadAction() {
   const user = await requireUser();
-  const back = readReturnPath(formData);
 
   await markNotificationsRead(user.id);
-  redirect(buildMeHref(back));
+  redirect("/me/notifications");
 }
 
 export async function logoutUserAction() {
-  await logoutSession();
+  await logoutAllSessions();
   redirect("/");
 }

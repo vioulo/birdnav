@@ -8,6 +8,7 @@ type SubmitButtonProps = {
   loadingText?: string;
   name?: string;
   value?: string;
+  form?: string;
   formAction?: (formData: FormData) => void | Promise<void>;
 };
 
@@ -17,6 +18,7 @@ export function SubmitButton({
   loadingText = "保存中...",
   name,
   value,
+  form,
   formAction,
 }: SubmitButtonProps) {
   const { pending, data } = useFormStatus();
@@ -29,6 +31,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
+      form={form}
       formAction={formAction}
       disabled={pending}
       aria-busy={isSubmitting}

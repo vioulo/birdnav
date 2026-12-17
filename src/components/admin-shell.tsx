@@ -1,45 +1,26 @@
+import type { ReactNode } from "react";
+
 import { AdminNav } from "@/components/admin-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { getThemeMode } from "@/lib/theme";
+import { ConsoleShell } from "@/components/console-shell";
+import { adminConsoleNav, filterConsoleNavItems } from "@/lib/console-nav";
+import type { Actor } from "@/lib/permissions";
 
 type AdminShellProps = {
-  username: string;
-  role: string;
-  children: React.ReactNode;
+  admin: Actor & { username: string };
+  children: ReactNode;
 };
 
-export async function AdminShell({
-  username,
-  role,
-  children,
-}: AdminShellProps) {
-  const initialTheme = await getThemeMode();
+export async function AdminShell({ admin, children }: AdminShellProps) {
+  const navItems = filterConsoleNavItems(adminConsoleNav, admin);
 
   return (
-    <div className="admin-shell">
-      <div className="admin-shell-grid">
-        <aside className="admin-sidebar">
-          <div className="admin-sidebar-head tech-grid">
-            <div className="admin-sidebar-top">
-              <h1 className="admin-sidebar-title">
-                Bird<span>Nav</span>
-              </h1>
-              <ThemeToggle initialTheme={initialTheme} />
-            </div>
-            <div className="admin-sidebar-identity">
-              <span className="admin-sidebar-user">{username}</span>
-              <span className="admin-sidebar-role">{role}</span>
-            </div>
-          </div>
-          <AdminNav />
-          <form action="/admin/logout" method="post" className="admin-logout">
-            <button className="button-secondary w-full" type="submit">
-              退出登录
-            </button>
-          </form>
-        </aside>
-        <main className="admin-content">{children}</main>
-      </div>
-    </div>
+    <ConsoleShell
+      username={admin.username}
+      role={admin.role}
+      nav={<AdminNav items={navItems} />}
+      logoutHref="/admin/logout"
+    >
+      {children}
+    </ConsoleShell>
   );
 }

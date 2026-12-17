@@ -387,6 +387,30 @@ export async function logoutAdmin() {
   await logoutSession("ADMIN");
 }
 
+export async function logoutAllSessions() {
+  await logoutSession("USER");
+  await logoutSession("ADMIN");
+}
+
+// The front-office login is the single entry point. Admins get the elevated
+// audience session created here, while regular users only keep the USER one.
+export async function ensureAdminSessionForUser(userId: number) {
+  // Never let a previous admin session survive a new front-office login.
+  await logoutSession("ADMIN");
+
+  const user = await getPrisma().user.findUnique({
+    where: { id: userId },
+    select: { role: true, status: true },
+  });
+
+  if (!user || user.status !== "ACTIVE" || user.role !== "ADMIN") {
+    return false;
+  }
+
+  await createSession(userId, "ADMIN");
+  return true;
+}
+
 export async function getCurrentAdminContext(): Promise<CurrentAdminContext | null> {
   const prisma = getPrisma();
   const sessionPayload = await getCurrentSessionPayload("ADMIN");
@@ -518,7 +542,7 @@ export async function requireAdmin() {
   const context = await getCurrentAdminContext();
 
   if (!context || !can(context.admin, "admin:access")) {
-    redirect("/admin/login");
+    redirect("/login?next=/admin");
   }
 
   return context.admin;

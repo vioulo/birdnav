@@ -16,6 +16,7 @@ export function buildMeHref(params: {
   q?: string;
   success?: string;
   error?: string;
+  modal?: string;
 }) {
   const searchParams = new URLSearchParams();
 
@@ -39,6 +40,10 @@ export function buildMeHref(params: {
     searchParams.set("error", params.error);
   }
 
+  if (params.modal) {
+    searchParams.set("modal", params.modal);
+  }
+
   const query = searchParams.toString();
-  return query ? `/me?${query}` : "/me";
+  return query ? `/me/bookmarks?${query}` : "/me/bookmarks";
 }

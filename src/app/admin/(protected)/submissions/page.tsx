@@ -14,6 +14,7 @@ import { dateTimeFormatter } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 const statusLabels = { PENDING: "待审", APPROVED: "已通过", REJECTED: "已驳回" } as const;
+type ReviewStatus = keyof typeof statusLabels;
 
 function buildHref(page: number, status: string, keyword = "") {
   const searchParams = new URLSearchParams();
@@ -41,27 +42,34 @@ export default async function AdminSubmissionsPage({
 }) {
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
-  const statusParam = ["PENDING", "APPROVED", "REJECTED"].includes(params.status ?? "")
-    ? (params.status as "PENDING" | "APPROVED" | "REJECTED")
+  const statusParam: ReviewStatus = ["PENDING", "APPROVED", "REJECTED"].includes(params.status ?? "")
+    ? (params.status as ReviewStatus)
     : "PENDING";
   const keyword = params.q?.trim() || "";
   const where = {
-    status: statusParam,
+    submissionStatus: statusParam,
     ...(keyword
       ? { OR: [{ title: { contains: keyword } }, { url: { contains: keyword } }] }
       : {}),
   };
 
   const [total, submissions, categories] = await Promise.all([
-    prisma.submission.count({ where }),
-    prisma.submission.findMany({
+    prisma.bookmark.count({ where }),
+    prisma.bookmark.findMany({
       where,
-      orderBy: [{ createdAt: "desc" }],
-      include: { owner: { select: { username: true, email: true } }, site: { select: { slug: true } } },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      include: {
+        owner: { select: { username: true, email: true } },
+        site: { select: { slug: true } },
+        category: { select: { name: true } },
+      },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-    prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, name: true } }),
+    prisma.category.findMany({
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      select: { id: true, name: true },
+    }),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -70,7 +78,7 @@ export default async function AdminSubmissionsPage({
       <AdminPageHeader
         eyebrow="内容审核"
         title="提交队列"
-        description="审核用户提交到全站展示的书签。通过后自动创建或关联站点，驳回必须填写原因。"
+        description="审核用户提交到全站展示的个人书签。通过后自动创建或关联公开站点，驳回必须填写原因。"
       />
 
       <AdminFeedback success={params.success} error={params.error} />
@@ -114,8 +122,8 @@ export default async function AdminSubmissionsPage({
             submissions.map((submission) => (
               <details key={submission.id} name="submission-record" className="admin-record">
                 <summary className="admin-record-summary is-cat-row">
-                  <span className={`admin-status-pill ${submission.status === "PENDING" ? "is-on" : ""}`}>
-                    {statusLabels[submission.status]}
+                  <span className={`admin-status-pill ${submission.submissionStatus === "PENDING" ? "is-on" : ""}`}>
+                    {statusLabels[submission.submissionStatus as ReviewStatus]}
                   </span>
                   <span className="admin-record-main">
                     <strong>{submission.title}</strong>
@@ -123,7 +131,7 @@ export default async function AdminSubmissionsPage({
                   </span>
                   <span className="admin-table-cell">@{submission.owner.username}</span>
                   <span className="admin-table-cell" data-label="提交">
-                    {dateTimeFormatter.format(submission.createdAt)}
+                    {dateTimeFormatter.format(submission.submittedAt ?? submission.createdAt)}
                   </span>
                   <span className="admin-record-toggle" aria-hidden="true">
                     <SquarePen className="admin-record-toggle-icon is-edit" />
@@ -132,6 +140,9 @@ export default async function AdminSubmissionsPage({
                 </summary>
 
                 <div className="admin-record-editor is-cat-editor">
+                  <p className="text-sm text-[var(--color-muted)]">
+                    个人分类：{submission.category?.name ?? "未分类"}
+                  </p>
                   {submission.note ? <p className="text-sm">{submission.note}</p> : null}
                   {submission.site ? (
                     <p className="text-sm text-[var(--color-muted)]">
@@ -142,7 +153,7 @@ export default async function AdminSubmissionsPage({
                     <p className="text-sm text-[var(--color-muted)]">审核备注：{submission.reviewNote}</p>
                   ) : null}
 
-                  {submission.status === "PENDING" ? (
+                  {submission.submissionStatus === "PENDING" ? (
                     <>
                       <form action={approveSubmissionAction} className="admin-edit-grid is-cat-editor">
                         <input type="hidden" name="id" value={submission.id} />

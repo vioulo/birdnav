@@ -1,14 +1,17 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { AdminFeedback } from "@/components/admin-feedback";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { AdminSettingsTabs, type SettingsTab } from "@/components/admin-settings-tabs";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { ConsoleNav } from "@/components/console-nav";
+import { ConsoleShell } from "@/components/console-shell";
+import { SubmitButton } from "@/components/submit-button";
 import { changeUserPassword, logoutSession, requireUser, verifyPassword } from "@/lib/auth";
-import { getHeaderNavLinks } from "@/lib/navigation";
-import { getOptionValue, parseFooterLinks } from "@/lib/options";
+import { buildUserConsoleNav } from "@/lib/console-nav";
+import { getOptionValue } from "@/lib/options";
+import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { getThemeMode } from "@/lib/theme";
 import { deleteOwnAccount } from "@/services/users/user-account-service";
 
 async function changePasswordAction(formData: FormData) {
@@ -20,11 +23,11 @@ async function changePasswordAction(formData: FormData) {
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
   if (nextPassword.length < 8) {
-    redirect("/account?error=password");
+    redirect("/account?error=password&tab=security");
   }
 
   if (nextPassword !== confirmPassword) {
-    redirect("/account?error=confirm");
+    redirect("/account?error=confirm&tab=security");
   }
 
   const result = await changeUserPassword({
@@ -34,7 +37,7 @@ async function changePasswordAction(formData: FormData) {
   });
 
   if (!result.ok) {
-    redirect(`/account?error=${encodeURIComponent(result.message)}`);
+    redirect(`/account?error=${encodeURIComponent(result.message)}&tab=security`);
   }
 
   redirect("/login?passwordChanged=1");
@@ -51,13 +54,13 @@ async function updateProfileAction(formData: FormData) {
     formData.get("profileVisibility") === "PUBLIC" ? "PUBLIC" : "PRIVATE";
 
   if (displayName.length > 120 || bio.length > 500 || avatarUrl.length > 500) {
-    redirect("/account?error=profile");
+    redirect("/account?error=profile&tab=profile");
   }
 
   const publicProfiles = (await getOptionValue("user.public_profiles")) === "true";
 
   if (profileVisibility === "PUBLIC" && !publicProfiles) {
-    redirect("/account?error=disabled");
+    redirect("/account?error=disabled&tab=profile");
   }
 
   await prisma.user.update({
@@ -70,7 +73,7 @@ async function updateProfileAction(formData: FormData) {
     },
   });
 
-  redirect("/account?success=profile");
+  redirect("/account?success=profile&tab=profile");
 }
 
 async function deleteAccountAction(formData: FormData) {
@@ -80,7 +83,7 @@ async function deleteAccountAction(formData: FormData) {
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
   if (user.role === "ADMIN") {
-    redirect("/account?error=admin");
+    redirect("/account?error=admin&tab=danger");
   }
 
   const record = await prisma.user.findUnique({
@@ -89,7 +92,7 @@ async function deleteAccountAction(formData: FormData) {
   });
 
   if (!record || !verifyPassword(confirmPassword, record.passwordHash)) {
-    redirect("/account?error=current");
+    redirect("/account?error=current&tab=danger");
   }
 
   await deleteOwnAccount(user.id);
@@ -100,33 +103,27 @@ async function deleteAccountAction(formData: FormData) {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ success?: string; error?: string }>;
+  searchParams: Promise<{ success?: string; error?: string; tab?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
-  const [profile, siteTitle, footerText, footerLinksRaw, themeMode, navLinks, publicProfiles] =
-    await Promise.all([
-      prisma.user.findUnique({
-        where: { id: user.id },
-        select: {
-          username: true,
-          email: true,
-          emailVerifiedAt: true,
-          displayName: true,
-          bio: true,
-          avatarUrl: true,
-          slug: true,
-          profileVisibility: true,
-          createdAt: true,
-        },
-      }),
-      getOptionValue("site.title"),
-      getOptionValue("footer.copyright"),
-      getOptionValue("footer.links"),
-      getThemeMode(),
-      getHeaderNavLinks(),
-      getOptionValue("user.public_profiles"),
-    ]);
+  const [profile, publicProfiles] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        username: true,
+        email: true,
+        emailVerifiedAt: true,
+        displayName: true,
+        bio: true,
+        avatarUrl: true,
+        slug: true,
+        profileVisibility: true,
+        createdAt: true,
+      },
+    }),
+    getOptionValue("user.public_profiles"),
+  ]);
 
   if (!profile) {
     redirect("/login");
@@ -149,127 +146,138 @@ export default async function AccountPage({
                   ? decodeURIComponent(params.error)
                   : null;
 
-  return (
-    <div className="flex min-h-screen flex-col text-foreground">
-      <SiteHeader
-        title={siteTitle}
-        meta={["account node", "settings"]}
-        initialTheme={themeMode}
-        redirectTo="/account"
-        navLinks={navLinks}
-        currentUser={user}
-      />
+  const consoleNav = buildUserConsoleNav({
+    slug: profile.slug,
+    canEnterAdmin: can(user, "admin:access"),
+  });
 
-      <main className="site-main">
-        <div className="mx-auto w-full max-w-3xl space-y-8 px-6 py-12">
-          <AdminFeedback
-            success={
-              params.success === "profile"
-                ? "个人资料已保存。"
-                : params.success
-                  ? decodeURIComponent(params.success)
-                  : undefined
-            }
-            error={errorMessage ?? undefined}
-          />
+  const tabs: SettingsTab[] = [
+    {
+      id: "profile",
+      label: "个人资料",
+      hint: "公开展示与个人简介",
+      content: (
+        <form action={updateProfileAction} className="admin-settings-grid">
+          <label className="admin-field">
+            <span>显示名称</span>
+            <input className="input" name="displayName" defaultValue={profile.displayName ?? ""} maxLength={120} />
+          </label>
+          <label className="admin-field">
+            <span>头像地址</span>
+            <input className="input" name="avatarUrl" defaultValue={profile.avatarUrl ?? ""} maxLength={500} />
+          </label>
+          <label className="admin-field lg:col-span-2">
+            <span>个人简介</span>
+            <textarea className="input min-h-24 resize-y" name="bio" defaultValue={profile.bio ?? ""} maxLength={500} />
+          </label>
+          <label className="admin-field">
+            <span>个人页可见性</span>
+            <select className="input" name="profileVisibility" defaultValue={profile.profileVisibility}>
+              <option value="PRIVATE">私有（仅本人）</option>
+              <option value="PUBLIC">公开</option>
+            </select>
+            {publicProfiles !== "true" ? (
+              <small className="admin-settings-note">管理员已关闭公开个人页。</small>
+            ) : null}
+          </label>
+          <div className="admin-settings-submit-actions lg:col-span-2">
+            <SubmitButton className="button-primary" loadingText="保存中...">
+              保存资料
+            </SubmitButton>
+          </div>
+        </form>
+      ),
+    },
+    {
+      id: "security",
+      label: "修改密码",
+      hint: "修改后需要重新登录",
+      content: (
+        <form action={changePasswordAction} className="admin-settings-grid">
+          <label className="admin-field lg:col-span-2">
+            <span>当前密码</span>
+            <input className="input" name="currentPassword" type="password" autoComplete="current-password" required />
+          </label>
+          <label className="admin-field">
+            <span>新密码</span>
+            <input className="input" name="nextPassword" type="password" autoComplete="new-password" minLength={8} required />
+          </label>
+          <label className="admin-field">
+            <span>确认新密码</span>
+            <input className="input" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
+          </label>
+          <div className="admin-settings-submit-actions lg:col-span-2">
+            <SubmitButton className="button-primary" loadingText="更新中...">
+              更新密码
+            </SubmitButton>
+          </div>
+        </form>
+      ),
+    },
+  ];
 
-          <section className="tech-panel-strong overflow-hidden">
-            <div className="tech-grid border-b border-[var(--color-line)] px-8 py-6">
-              <p className="eyebrow">Profile</p>
-              <h1 className="mt-2 text-2xl font-semibold">账户设置</h1>
-              <p className="mt-2 text-sm text-[var(--color-muted)]">
-                @{profile.username} · {profile.email ?? "未绑定邮箱"} ·{" "}
-                {profile.emailVerifiedAt ? "邮箱已验证" : "邮箱未验证"}
-              </p>
-            </div>
-            <form action={updateProfileAction} className="grid gap-4 px-8 py-6 sm:grid-cols-2">
-              <label className="admin-field">
-                <span>显示名称</span>
-                <input className="input" name="displayName" defaultValue={profile.displayName ?? ""} maxLength={120} />
-              </label>
-              <label className="admin-field">
-                <span>头像地址</span>
-                <input className="input" name="avatarUrl" defaultValue={profile.avatarUrl ?? ""} maxLength={500} />
-              </label>
-              <label className="admin-field sm:col-span-2">
-                <span>个人简介</span>
-                <textarea className="input min-h-24 resize-y" name="bio" defaultValue={profile.bio ?? ""} maxLength={500} />
-              </label>
-              <label className="admin-field">
-                <span>个人页可见性</span>
-                <select className="input" name="profileVisibility" defaultValue={profile.profileVisibility}>
-                  <option value="PRIVATE">私有（仅本人）</option>
-                  <option value="PUBLIC">公开</option>
-                </select>
-                {publicProfiles !== "true" ? (
-                  <small className="admin-settings-note">管理员已关闭公开个人页。</small>
-                ) : null}
-              </label>
-              <div className="flex items-end">
-                <button className="button-primary" type="submit">
-                  保存资料
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <section className="tech-panel-strong overflow-hidden">
-            <div className="border-b border-[var(--color-line)] px-8 py-5">
-              <h2 className="text-lg font-semibold">修改密码</h2>
-              <p className="mt-1 text-sm text-[var(--color-muted)]">
-                修改后需要重新登录。
-              </p>
-            </div>
-            <form action={changePasswordAction} className="grid gap-4 px-8 py-6 sm:grid-cols-3">
-              <label className="admin-field">
-                <span>当前密码</span>
-                <input className="input" name="currentPassword" type="password" autoComplete="current-password" required />
-              </label>
-              <label className="admin-field">
-                <span>新密码</span>
-                <input className="input" name="nextPassword" type="password" autoComplete="new-password" minLength={8} required />
-              </label>
-              <label className="admin-field">
-                <span>确认新密码</span>
-                <input className="input" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
-              </label>
-              <div className="sm:col-span-3">
-                <button className="button-primary" type="submit">
-                  更新密码
-                </button>
-              </div>
-            </form>
-          </section>
-
-          {user.role !== "ADMIN" ? (
-            <section className="tech-panel-strong overflow-hidden">
-              <div className="border-b border-[var(--color-line)] px-8 py-5">
-                <h2 className="text-lg font-semibold text-[var(--color-error)]">注销账号</h2>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">
-                  注销后邮箱会被释放，个人页与书签不再可见，且不可恢复。
-                </p>
-              </div>
-              <form action={deleteAccountAction} className="flex flex-wrap items-end gap-4 px-8 py-6">
-                <label className="admin-field">
-                  <span>输入当前密码确认</span>
-                  <input className="input" name="confirmPassword" type="password" autoComplete="current-password" required />
-                </label>
-                <button className="button-danger" type="submit">
-                  注销账号
-                </button>
-              </form>
-            </section>
-          ) : null}
-
-          <p className="text-sm">
-            <Link className="admin-text-link" href="/me">
-              返回个人空间
-            </Link>
+  if (user.role !== "ADMIN") {
+    tabs.push({
+      id: "danger",
+      label: "注销账号",
+      hint: "不可恢复的操作",
+      content: (
+        <form action={deleteAccountAction} className="admin-settings-grid">
+          <p className="admin-settings-note lg:col-span-2">
+            注销后邮箱会被释放，个人页与书签不再可见，且不可恢复。请输入当前密码确认。
           </p>
-        </div>
-      </main>
+          <label className="admin-field">
+            <span>当前密码</span>
+            <input className="input" name="confirmPassword" type="password" autoComplete="current-password" required />
+          </label>
+          <div className="admin-settings-submit-actions lg:col-span-2">
+            <ConfirmSubmitButton
+              className="button-danger"
+              confirmMessage="确认注销账号？此操作不可恢复，个人页与书签将不再可见。"
+            >
+              注销账号
+            </ConfirmSubmitButton>
+          </div>
+        </form>
+      ),
+    });
+  }
 
-      <SiteFooter copyright={footerText} links={parseFooterLinks(footerLinksRaw)} />
-    </div>
+  return (
+    <ConsoleShell
+      username={user.username}
+      role={user.role}
+      nav={<ConsoleNav items={consoleNav} />}
+      logoutHref="/logout"
+    >
+      <div className="w-full space-y-3">
+        <AdminPageHeader
+          eyebrow="Account"
+          title="账户设置"
+          description={`@${profile.username} · ${profile.email ?? "未绑定邮箱"} · ${profile.emailVerifiedAt ? "邮箱已验证" : "邮箱未验证"}`}
+          meta={
+            <>
+              <span>{profile.slug ? `/u/${profile.slug}` : `ID ${user.id}`}</span>
+              <span>{profile.profileVisibility === "PUBLIC" ? "public profile" : "private profile"}</span>
+            </>
+          }
+        />
+
+        <AdminFeedback
+          success={
+            params.success === "profile"
+              ? "个人资料已保存。"
+              : params.success
+                ? decodeURIComponent(params.success)
+                : undefined
+          }
+          error={errorMessage ?? undefined}
+        />
+
+        <div className="admin-settings-shell">
+          <AdminSettingsTabs tabs={tabs} initialTab={params.tab} />
+        </div>
+      </div>
+    </ConsoleShell>
   );
 }
