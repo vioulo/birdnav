@@ -9,6 +9,7 @@ import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Pagination } from "@/components/pagination";
 import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dateTimeFormatter } from "@/lib/utils";
 
@@ -40,6 +41,8 @@ export default async function AdminSubmissionsPage({
 }: {
   searchParams: Promise<{ page?: string; status?: string; q?: string; success?: string; error?: string }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
   const statusParam: ReviewStatus = ["PENDING", "APPROVED", "REJECTED"].includes(params.status ?? "")
@@ -79,14 +82,8 @@ export default async function AdminSubmissionsPage({
         eyebrow="内容审核"
         title="提交队列"
         description="审核用户提交到全站展示的个人书签。通过后自动创建或关联公开站点，驳回必须填写原因。"
-      />
-
-      <AdminFeedback success={params.success} error={params.error} />
-
-      <section className="admin-record-shell">
-        <div className="admin-data-table-toolbar">
-          <h3>Submission Queue</h3>
-          <div className="flex flex-wrap gap-2">
+        actions={
+          <div className="list-actions">
             {(["PENDING", "APPROVED", "REJECTED"] as const).map((status) => (
               <Link
                 key={status}
@@ -97,39 +94,69 @@ export default async function AdminSubmissionsPage({
               </Link>
             ))}
           </div>
+        }
+      />
+
+      <AdminFeedback success={params.success} error={params.error} />
+
+      <section className="admin-record-shell">
+        <div className="admin-data-table-toolbar">
+          <h3>Submission Queue</h3>
+          <form action="/admin/submissions" className="admin-data-table-search">
+            <input type="hidden" name="status" value={statusParam} />
+            <input
+              className="input admin-data-table-search-input"
+              type="search"
+              name="q"
+              defaultValue={keyword}
+              placeholder="筛选标题或链接..."
+            />
+            <button className="button-primary" type="submit">
+              筛选
+            </button>
+            {keyword ? (
+              <Link className="button-secondary" href={buildHref(1, statusParam)}>
+                清除
+              </Link>
+            ) : null}
+          </form>
         </div>
-        <form action="/admin/submissions" className="admin-data-table-search px-4 pb-4">
-          <input type="hidden" name="status" value={statusParam} />
-          <input
-            className="input admin-data-table-search-input"
-            type="search"
-            name="q"
-            defaultValue={keyword}
-            placeholder="筛选标题或链接..."
-          />
-          <button className="button-primary" type="submit">
-            筛选
-          </button>
-          {keyword ? (
-            <Link className="button-secondary" href={buildHref(1, statusParam)}>
-              清除
-            </Link>
-          ) : null}
-        </form>
+
+        <div className="admin-data-table-columns is-bookmark-table">
+          <span>审核</span>
+          <span>提交内容</span>
+          <span>提交用户</span>
+          <span>分类</span>
+          <span>提交时间</span>
+          <span>操作</span>
+        </div>
 
         <div className="admin-record-list">
           {submissions.length ? (
             submissions.map((submission) => (
               <details key={submission.id} name="submission-record" className="admin-record">
-                <summary className="admin-record-summary is-cat-row">
-                  <span className={`admin-status-pill ${submission.submissionStatus === "PENDING" ? "is-on" : ""}`}>
+                <summary className="admin-record-summary is-bookmark-row">
+                  <span
+                    className={`admin-status-pill ${
+                      submission.submissionStatus === "APPROVED"
+                        ? "is-on"
+                        : submission.submissionStatus === "REJECTED"
+                          ? "is-off"
+                          : ""
+                    }`}
+                  >
                     {statusLabels[submission.submissionStatus as ReviewStatus]}
                   </span>
                   <span className="admin-record-main">
                     <strong>{submission.title}</strong>
                     <span>{submission.url}</span>
                   </span>
-                  <span className="admin-table-cell">@{submission.owner.username}</span>
+                  <span className="admin-table-cell" data-label="用户">
+                    @{submission.owner.username}
+                  </span>
+                  <span className="admin-table-cell" data-label="分类">
+                    {submission.category?.name ?? "未分类"}
+                  </span>
                   <span className="admin-table-cell" data-label="提交">
                     {dateTimeFormatter.format(submission.submittedAt ?? submission.createdAt)}
                   </span>
@@ -139,23 +166,26 @@ export default async function AdminSubmissionsPage({
                   </span>
                 </summary>
 
-                <div className="admin-record-editor is-cat-editor">
-                  <p className="text-sm text-[var(--color-muted)]">
-                    个人分类：{submission.category?.name ?? "未分类"}
-                  </p>
-                  {submission.note ? <p className="text-sm">{submission.note}</p> : null}
+                <div className="admin-record-editor">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--color-muted)]">
+                    <span>提交用户：@{submission.owner.username}</span>
+                    <span>个人分类：{submission.category?.name ?? "未分类"}</span>
+                  </div>
+                  {submission.note ? <p className="mt-2 text-sm">提交备注：{submission.note}</p> : null}
                   {submission.site ? (
-                    <p className="text-sm text-[var(--color-muted)]">
+                    <p className="mt-2 text-sm text-[var(--color-muted)]">
                       已存在站点：/site/{submission.site.slug}
                     </p>
                   ) : null}
                   {submission.reviewNote ? (
-                    <p className="text-sm text-[var(--color-muted)]">审核备注：{submission.reviewNote}</p>
+                    <p className="mt-2 text-sm text-[var(--color-muted)]">
+                      审核备注：{submission.reviewNote}
+                    </p>
                   ) : null}
 
                   {submission.submissionStatus === "PENDING" ? (
-                    <>
-                      <form action={approveSubmissionAction} className="admin-edit-grid is-cat-editor">
+                    <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                      <form action={approveSubmissionAction} className="admin-edit-grid">
                         <input type="hidden" name="id" value={submission.id} />
                         <input type="hidden" name="page" value={page} />
                         <input type="hidden" name="status" value={statusParam} />
@@ -179,7 +209,7 @@ export default async function AdminSubmissionsPage({
                         </div>
                       </form>
 
-                      <form action={rejectSubmissionAction} className="admin-edit-grid is-cat-editor">
+                      <form action={rejectSubmissionAction} className="admin-edit-grid">
                         <input type="hidden" name="id" value={submission.id} />
                         <input type="hidden" name="page" value={page} />
                         <input type="hidden" name="status" value={statusParam} />
@@ -196,7 +226,7 @@ export default async function AdminSubmissionsPage({
                           </div>
                         </div>
                       </form>
-                    </>
+                    </div>
                   ) : null}
                 </div>
               </details>
