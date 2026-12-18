@@ -1081,8 +1081,9 @@ html[data-theme-canvas="running"] *::after {
 }
 
 .empty-state {
-  padding: 24px 0;
+  padding: 24px 16px;
   font-size: 0.9rem;
+  text-align: center;
   color: var(--color-muted);
 }
 
@@ -1825,6 +1826,73 @@ html[data-theme-canvas="running"] *::after {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 24%, transparent), transparent 62%),
     color-mix(in srgb, var(--color-panel-soft) 96%, transparent);
+}
+
+.admin-nav-link.is-cross-stage {
+  position: relative;
+  margin-top: 8px;
+  color: var(--color-ink);
+  font-weight: 720;
+}
+
+.admin-nav-link.is-cross-stage::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: 12px;
+  left: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+.admin-nav-link.is-cross-stage::after {
+  margin-left: auto;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.14em;
+}
+
+.admin-nav-link.is-personal-entry {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 11%, transparent), transparent 64%),
+    color-mix(in srgb, var(--color-panel-soft) 82%, transparent);
+}
+
+.admin-nav-link.is-admin-entry {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-line) 16%, transparent), transparent 64%),
+    color-mix(in srgb, var(--color-panel-soft) 82%, transparent);
+}
+
+.admin-nav-link.is-personal-entry .admin-nav-icon {
+  color: var(--color-accent);
+}
+
+.admin-nav-link.is-admin-entry .admin-nav-icon {
+  color: var(--color-line-strong);
+}
+
+.admin-nav-link.is-personal-entry::after {
+  content: "USER";
+  color: var(--color-accent-strong);
+}
+
+.admin-nav-link.is-admin-entry::after {
+  content: "ADMIN";
+  color: var(--color-line-strong);
+}
+
+.admin-nav-link.is-personal-entry:hover,
+.admin-nav-link.is-personal-entry.active {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 64%),
+    color-mix(in srgb, var(--color-panel-soft) 94%, transparent);
+}
+
+.admin-nav-link.is-admin-entry:hover,
+.admin-nav-link.is-admin-entry.active {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-line) 24%, transparent), transparent 64%),
+    color-mix(in srgb, var(--color-panel-soft) 94%, transparent);
 }
 
 .admin-logout {

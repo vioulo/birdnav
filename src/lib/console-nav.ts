@@ -8,7 +8,6 @@ export type ConsoleIconName =
   | "submissions"
   | "users"
   | "settings"
-  | "security"
   | "logs"
   | "front"
   | "profile"
@@ -22,6 +21,7 @@ export type ConsoleNavItem = {
   icon: ConsoleIconName;
   external?: boolean;
   frontStage?: boolean;
+  crossStage?: "personal" | "admin";
   permission?: PermissionAction;
 };
 
@@ -32,8 +32,8 @@ export const adminConsoleNav: ConsoleNavItem[] = [
   { href: "/admin/submissions", label: "提交审核", icon: "submissions", permission: "submission:review" },
   { href: "/admin/users", label: "用户管理", icon: "users", permission: "user:manage" },
   { href: "/admin/options", label: "基础配置", icon: "settings", permission: "admin:access" },
-  { href: "/admin/account", label: "账户安全", icon: "security", permission: "admin:access" },
   { href: "/admin/logs", label: "操作日志", icon: "logs", permission: "admin:access" },
+  { href: "/me", label: "个人中心", icon: "profile", crossStage: "personal", permission: "admin:access" },
   { href: "/", label: "查看前台", icon: "front", external: true, frontStage: true },
 ];
 
@@ -58,7 +58,7 @@ export function buildUserConsoleNav(options: {
   }
 
   if (options.canEnterAdmin) {
-    items.push({ href: "/admin", label: "管理后台", icon: "admin" });
+    items.push({ href: "/admin", label: "管理后台", icon: "admin", crossStage: "admin" });
   }
 
   items.push({ href: "/", label: "返回前台", icon: "front", external: true, frontStage: true });

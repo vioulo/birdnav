@@ -27,6 +27,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, "请输入密码。").max(255, "密码过长。"),
 });
 
+export const emailBindingSchema = z.object({
+  email: z.string().trim().toLowerCase().email("请输入合法邮箱。").max(191, "邮箱过长。"),
+  currentPassword: z.string().min(1, "请输入当前密码。").max(255, "当前密码过长。"),
+});
+
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, "请输入当前密码。").max(255, "当前密码过长。"),

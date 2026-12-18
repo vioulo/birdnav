@@ -27,7 +27,6 @@ const iconMap: Record<ConsoleIconName, LucideIcon> = {
   submissions: Inbox,
   users: Users,
   settings: Settings,
-  security: ShieldCheck,
   logs: FileText,
   front: ExternalLink,
   profile: UserRound,
@@ -48,6 +47,7 @@ export function ConsoleNav({ items }: { items: ConsoleNavItem[] }) {
           "admin-nav-link",
           active ? "active" : "",
           item.frontStage ? "is-front-stage" : "",
+          item.crossStage ? `is-cross-stage is-${item.crossStage}-entry` : "",
         ]
           .filter(Boolean)
           .join(" ");

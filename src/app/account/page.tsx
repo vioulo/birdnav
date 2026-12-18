@@ -12,7 +12,41 @@ import { buildUserConsoleNav } from "@/lib/console-nav";
 import { getOptionValue } from "@/lib/options";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { deleteOwnAccount } from "@/services/users/user-account-service";
+import { emailBindingSchema } from "@/lib/validation";
+import { bindUserEmail, deleteOwnAccount } from "@/services/users/user-account-service";
+
+async function bindEmailAction(formData: FormData) {
+  "use server";
+
+  const user = await requireUser();
+  const parsed = emailBindingSchema.safeParse({
+    email: formData.get("email"),
+    currentPassword: formData.get("currentPassword"),
+  });
+
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message || "邮箱信息无效。";
+    redirect(`/account?error=${encodeURIComponent(message)}&tab=security`);
+  }
+
+  const result = await bindUserEmail({
+    userId: user.id,
+    email: parsed.data.email,
+    currentPassword: parsed.data.currentPassword,
+  });
+
+  if (!result.ok) {
+    redirect(`/account?error=${encodeURIComponent(result.message)}&tab=security`);
+  }
+
+  const message = result.verificationRequired
+    ? result.verificationSent
+      ? "邮箱已更新，验证邮件已发送。"
+      : "邮箱已更新，但验证邮件发送失败，请检查邮件配置。"
+    : "邮箱已更新。";
+
+  redirect(`/account?success=${encodeURIComponent(message)}&tab=security`);
+}
 
 async function changePasswordAction(formData: FormData) {
   "use server";
@@ -190,28 +224,80 @@ export default async function AccountPage({
     },
     {
       id: "security",
-      label: "修改密码",
-      hint: "修改后需要重新登录",
+      label: "账户安全",
+      hint: "邮箱绑定与登录密码",
       content: (
-        <form action={changePasswordAction} className="admin-settings-grid">
-          <label className="admin-field lg:col-span-2">
-            <span>当前密码</span>
-            <input className="input" name="currentPassword" type="password" autoComplete="current-password" required />
-          </label>
-          <label className="admin-field">
-            <span>新密码</span>
-            <input className="input" name="nextPassword" type="password" autoComplete="new-password" minLength={8} required />
-          </label>
-          <label className="admin-field">
-            <span>确认新密码</span>
-            <input className="input" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
-          </label>
-          <div className="admin-settings-submit-actions lg:col-span-2">
-            <SubmitButton className="button-primary" loadingText="更新中...">
-              更新密码
-            </SubmitButton>
-          </div>
-        </form>
+        <div className="space-y-3">
+          <form action={bindEmailAction} className="admin-settings-grid">
+            <div className="admin-field lg:col-span-2">
+              <span>当前邮箱</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="text-sm">{profile.email ?? "未绑定邮箱"}</strong>
+                <span
+                  className={`admin-status-pill ${
+                    profile.email && profile.emailVerifiedAt ? "is-on" : ""
+                  }`}
+                >
+                  {profile.email
+                    ? profile.emailVerifiedAt
+                      ? "已验证"
+                      : "未验证"
+                    : "未绑定"}
+                </span>
+              </div>
+            </div>
+            <label className="admin-field lg:col-span-2">
+              <span>{profile.email ? "更换邮箱" : "绑定邮箱"}</span>
+              <input
+                className="input"
+                name="email"
+                type="email"
+                defaultValue={profile.email ?? ""}
+                maxLength={191}
+                required
+              />
+            </label>
+            <label className="admin-field lg:col-span-2">
+              <span>当前密码</span>
+              <input
+                className="input"
+                name="currentPassword"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+              <small className="admin-settings-note">修改邮箱前需要验证当前密码。</small>
+            </label>
+            <div className="admin-settings-submit-actions lg:col-span-2">
+              <SubmitButton className="button-primary" loadingText="保存中...">
+                {profile.email ? "更新邮箱" : "绑定邮箱"}
+              </SubmitButton>
+            </div>
+          </form>
+
+          <form
+            action={changePasswordAction}
+            className="admin-settings-grid border-t border-[var(--color-line)] pt-3"
+          >
+            <label className="admin-field lg:col-span-2">
+              <span>当前密码</span>
+              <input className="input" name="currentPassword" type="password" autoComplete="current-password" required />
+            </label>
+            <label className="admin-field">
+              <span>新密码</span>
+              <input className="input" name="nextPassword" type="password" autoComplete="new-password" minLength={8} required />
+            </label>
+            <label className="admin-field">
+              <span>确认新密码</span>
+              <input className="input" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
+            </label>
+            <div className="admin-settings-submit-actions lg:col-span-2">
+              <SubmitButton className="button-primary" loadingText="更新中...">
+                更新密码
+              </SubmitButton>
+            </div>
+          </form>
+        </div>
       ),
     },
   ];

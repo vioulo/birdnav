@@ -2,7 +2,7 @@ import "server-only";
 
 import { Prisma } from "@prisma/client";
 
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/auth";
 import { consumeEmailToken, sendEmailVerification, sendPasswordReset } from "@/lib/email-tokens";
 import { getOptionValue } from "@/lib/options";
 import { prisma } from "@/lib/prisma";
@@ -134,6 +134,94 @@ export async function verifyEmailToken(token: string) {
 export type PasswordResetResult =
   | { ok: true }
   | { ok: false; message: string };
+
+export type BindEmailResult =
+  | { ok: true; email: string; verificationRequired: boolean; verificationSent: boolean }
+  | { ok: false; message: string };
+
+export async function bindUserEmail(params: {
+  userId: number;
+  email: string;
+  currentPassword: string;
+}): Promise<BindEmailResult> {
+  const email = params.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { id: params.userId },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      status: true,
+      passwordHash: true,
+    },
+  });
+
+  if (!user || user.status !== "ACTIVE") {
+    return { ok: false, message: "账户状态异常，请重新登录。" };
+  }
+
+  if (!verifyPassword(params.currentPassword, user.passwordHash)) {
+    return { ok: false, message: "当前密码不正确。" };
+  }
+
+  if (user.email === email) {
+    return { ok: false, message: "该邮箱已绑定到当前账户。" };
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+
+  if (existing && existing.id !== user.id) {
+    return { ok: false, message: "该邮箱已被其他账户使用。" };
+  }
+
+  const requireVerification =
+    (await getOptionValue("user.require_email_verification")) === "true";
+
+  try {
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          email,
+          emailVerifiedAt: requireVerification ? null : new Date(),
+        },
+      }),
+      prisma.emailToken.deleteMany({
+        where: {
+          userId: user.id,
+          purpose: { in: ["VERIFY_EMAIL", "RESET_PASSWORD"] },
+          usedAt: null,
+        },
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false, message: "该邮箱已被其他账户使用。" };
+    }
+
+    throw error;
+  }
+
+  if (!requireVerification) {
+    return { ok: true, email, verificationRequired: false, verificationSent: false };
+  }
+
+  const delivery = await sendEmailVerification({
+    id: user.id,
+    email,
+    username: user.username,
+  });
+
+  return {
+    ok: true,
+    email,
+    verificationRequired: true,
+    verificationSent: delivery.sent,
+  };
+}
 
 export async function requestPasswordReset(email: string): Promise<PasswordResetResult> {
   const user = await prisma.user.findUnique({
