@@ -5,6 +5,7 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { AdminSettingsTabs, type SettingsTab } from "@/components/admin-settings-tabs";
 import { Checkbox } from "@/components/checkbox";
 import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth";
 import { getOptionsMap, parseFooterLinks, parseNavLinks } from "@/lib/options";
 
 export default async function AdminOptionsPage({
@@ -12,6 +13,8 @@ export default async function AdminOptionsPage({
 }: {
   searchParams: Promise<{ success?: string; error?: string; tab?: string }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const storedOptions = await getOptionsMap();
   const successMessage = params.success?.trim();
@@ -244,26 +247,6 @@ export default async function AdminOptionsPage({
       ),
     },
     {
-      id: "nav",
-      label: "顶部导航",
-      hint: "自定义菜单",
-      content: (
-        <div className="admin-settings-grid">
-          <label className="admin-field lg:col-span-2">
-            <span>自定义导航</span>
-            <textarea
-              className="input min-h-24 resize-y"
-              name="nav.links"
-              defaultValue={currentOptions["nav.links"]}
-            />
-            <small className="admin-settings-note">
-              每行格式：名称|链接；支持 http(s) 外链与 / 开头的站内路径
-            </small>
-          </label>
-        </div>
-      ),
-    },
-    {
       id: "users",
       label: "用户系统",
       hint: registrationOpen ? "注册已开放" : "注册已关闭",
@@ -318,6 +301,26 @@ export default async function AdminOptionsPage({
           <small className="admin-settings-note lg:col-span-2">
             配额是每个用户的默认上限；0 表示不允许新增。邮箱验证关闭时，注册后即可登录。
           </small>
+        </div>
+      ),
+    },
+    {
+      id: "nav",
+      label: "顶部导航",
+      hint: "自定义菜单",
+      content: (
+        <div className="admin-settings-grid">
+          <label className="admin-field lg:col-span-2">
+            <span>自定义导航</span>
+            <textarea
+              className="input min-h-24 resize-y"
+              name="nav.links"
+              defaultValue={currentOptions["nav.links"]}
+            />
+            <small className="admin-settings-note">
+              每行格式：名称|链接；支持 http(s) 外链与 / 开头的站内路径
+            </small>
+          </label>
         </div>
       ),
     },
