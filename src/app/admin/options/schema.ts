@@ -1,8 +1,17 @@
 import { defaultOptions } from "@/lib/options";
 
-export function buildOptionsFeedbackHref(type: "success" | "error", message: string) {
+export function buildOptionsFeedbackHref(
+  type: "success" | "error",
+  message: string,
+  tab?: string,
+) {
   const searchParams = new URLSearchParams();
   searchParams.set(type, message);
+
+  if (tab && /^[a-z]{1,20}$/.test(tab)) {
+    searchParams.set("tab", tab);
+  }
+
   return `/admin/options?${searchParams.toString()}`;
 }
 
@@ -34,5 +43,34 @@ export function buildCurrentOptions(storedOptions: Record<string, string>) {
       storedOptions["footer.links"] || defaultOptions["footer.links"],
     "nav.links":
       storedOptions["nav.links"] || defaultOptions["nav.links"],
+    "mail.enabled":
+      storedOptions["mail.enabled"] || defaultOptions["mail.enabled"],
+    "mail.smtp_host":
+      storedOptions["mail.smtp_host"] || defaultOptions["mail.smtp_host"],
+    "mail.smtp_port":
+      storedOptions["mail.smtp_port"] || defaultOptions["mail.smtp_port"],
+    "mail.smtp_secure":
+      storedOptions["mail.smtp_secure"] || defaultOptions["mail.smtp_secure"],
+    "mail.smtp_user":
+      storedOptions["mail.smtp_user"] || defaultOptions["mail.smtp_user"],
+    "mail.smtp_password":
+      storedOptions["mail.smtp_password"] || defaultOptions["mail.smtp_password"],
+    "mail.from_name":
+      storedOptions["mail.from_name"] || defaultOptions["mail.from_name"],
+    "mail.from_address":
+      storedOptions["mail.from_address"] || defaultOptions["mail.from_address"],
+    "user.registration_open":
+      storedOptions["user.registration_open"] || defaultOptions["user.registration_open"],
+    "user.require_email_verification":
+      storedOptions["user.require_email_verification"] ||
+      defaultOptions["user.require_email_verification"],
+    "user.public_profiles":
+      storedOptions["user.public_profiles"] || defaultOptions["user.public_profiles"],
+    "user.max_bookmarks":
+      storedOptions["user.max_bookmarks"] || defaultOptions["user.max_bookmarks"],
+    "user.max_categories":
+      storedOptions["user.max_categories"] || defaultOptions["user.max_categories"],
+    "user.max_public_items":
+      storedOptions["user.max_public_items"] || defaultOptions["user.max_public_items"],
   };
 }

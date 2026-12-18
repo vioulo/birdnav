@@ -13,6 +13,11 @@ type HeaderAction = {
   strong?: boolean;
 };
 
+export type HeaderUser = {
+  username: string;
+  displayName?: string | null;
+};
+
 type SiteHeaderProps = {
   title?: string;
   meta: string[];
@@ -21,6 +26,7 @@ type SiteHeaderProps = {
   navLinks?: HeaderNavLink[];
   initialTheme?: ThemeMode;
   redirectTo?: string;
+  currentUser?: HeaderUser | null;
 };
 
 function NavLink({ link }: { link: HeaderNavLink }) {
@@ -44,6 +50,28 @@ function NavLink({ link }: { link: HeaderNavLink }) {
   );
 }
 
+function AccountBadge({ user }: { user: HeaderUser }) {
+  const displayName = user.displayName?.trim();
+  const accountName = displayName || `@${user.username}`;
+  const initial = (displayName || user.username).slice(0, 1).toUpperCase() || "U";
+
+  return (
+    <Link
+      className="header-account"
+      href="/me"
+      title={`${user.username} 的个人空间`}
+    >
+      <span className="header-account-avatar" aria-hidden="true">
+        {initial}
+      </span>
+      <span className="header-account-copy">
+        <span className="header-account-label">signed in</span>
+        <span className="header-account-name">{accountName}</span>
+      </span>
+    </Link>
+  );
+}
+
 export function SiteHeader({
   title = "BIRDNAV",
   meta,
@@ -52,6 +80,7 @@ export function SiteHeader({
   navLinks = [],
   initialTheme,
   redirectTo = "/",
+  currentUser = null,
 }: SiteHeaderProps) {
   const themeToggle = <ThemeToggle initialTheme={initialTheme} redirectTo={redirectTo} />;
   const navMenu = navLinks.length ? (
@@ -61,6 +90,11 @@ export function SiteHeader({
       ))}
     </nav>
   ) : null;
+  const visibleActions = currentUser
+    ? actions?.filter(
+        (action) => !action.href.startsWith("/login") && !action.href.startsWith("/register"),
+      )
+    : actions;
 
   return (
     <header className="site-header">
@@ -87,7 +121,7 @@ export function SiteHeader({
           <div className="site-header-right">
             {children}
             <div className="site-header-actions">
-              {actions?.map((action) =>
+              {visibleActions?.map((action) =>
                 action.external ? (
                   <a
                     key={`${action.label}-${action.href}`}
@@ -108,6 +142,7 @@ export function SiteHeader({
                   </Link>
                 ),
               )}
+              {currentUser ? <AccountBadge user={currentUser} /> : null}
               {themeToggle}
             </div>
           </div>

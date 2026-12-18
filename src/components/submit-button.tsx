@@ -6,23 +6,37 @@ type SubmitButtonProps = {
   className?: string;
   children: React.ReactNode;
   loadingText?: string;
+  name?: string;
+  value?: string;
+  form?: string;
+  formAction?: (formData: FormData) => void | Promise<void>;
 };
 
 export function SubmitButton({
   className,
   children,
   loadingText = "保存中...",
+  name,
+  value,
+  form,
+  formAction,
 }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  // useFormStatus is form-wide: only the button that submitted shows the spinner.
+  const isSubmitting = pending && (!name || data?.get(name) === value);
 
   return (
     <button
       className={className}
       type="submit"
+      name={name}
+      value={value}
+      form={form}
+      formAction={formAction}
       disabled={pending}
-      aria-busy={pending}
+      aria-busy={isSubmitting}
     >
-      {pending ? (
+      {isSubmitting ? (
         <span className="inline-flex items-center gap-2">
           <svg
             className="animate-spin h-4 w-4"

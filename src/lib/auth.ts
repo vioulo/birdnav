@@ -1,19 +1,33 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Audience, UserRole } from "@prisma/client";
 
+import { can, hasRole } from "@/lib/permissions";
 import { getPrisma } from "@/lib/prisma";
 
-const SESSION_COOKIE = "birdnav_admin_session";
+const SESSION_COOKIE: Record<Audience, string> = {
+  ADMIN: "birdnav_admin_session",
+  USER: "birdnav_user_session",
+};
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 const FAILED_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_BLOCK_MS = 15 * 60 * 1000;
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 
-type CurrentAdmin = {
+type CurrentUser = {
   id: number;
   username: string;
-  role: "ADMIN";
+  displayName: string | null;
+  role: UserRole;
+  status: "ACTIVE" | "SUSPENDED" | "DELETED";
+};
+
+type CurrentAdmin = CurrentUser;
+
+type CurrentSessionContext = {
+  user: CurrentUser;
+  sessionId: string;
 };
 
 type CurrentAdminContext = {
@@ -91,24 +105,27 @@ function getBlockedRetryAfterSeconds(
   return retryAfterMs > 0 ? Math.max(1, Math.ceil(retryAfterMs / 1000)) : null;
 }
 
-async function createAdminSession(userId: number) {
+// Each audience keeps its own cookie so a front-office login never replaces an
+// admin session (or vice versa) in the same browser.
+async function createSession(userId: number, audience: Audience = "ADMIN") {
   const prisma = getPrisma();
   const sessionId = randomBytes(18).toString("hex");
   const sessionToken = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000);
 
-  await prisma.adminSession.create({
+  await prisma.session.create({
     data: {
       id: sessionId,
       tokenHash: hashSessionToken(sessionToken),
       userId,
+      audience,
       expiresAt,
       lastSeenAt: new Date(),
     },
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, buildSessionCookieValue(sessionId, sessionToken), {
+  cookieStore.set(SESSION_COOKIE[audience], buildSessionCookieValue(sessionId, sessionToken), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -118,9 +135,9 @@ async function createAdminSession(userId: number) {
   });
 }
 
-async function getCurrentSessionPayload() {
+async function getCurrentSessionPayload(audience: Audience = "ADMIN") {
   const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionCookie = cookieStore.get(SESSION_COOKIE[audience])?.value;
 
   if (!sessionCookie) {
     return null;
@@ -254,7 +271,9 @@ export async function attemptAdminLogin(params: {
     where: { username: params.username },
   });
 
-  if (!user || !verifyPassword(params.password, user.passwordHash)) {
+  const isActive = user?.status === "ACTIVE";
+
+  if (!user || !isActive || !verifyPassword(params.password, user.passwordHash)) {
     const blockedAfterFailureSeconds = await recordFailedLoginAttempt(scopeKeys, throttleRecords, now);
 
     return blockedAfterFailureSeconds
@@ -272,7 +291,7 @@ export async function attemptAdminLogin(params: {
   }
 
   await clearThrottleScopes(scopeKeys);
-  await createAdminSession(user.id);
+  await createSession(user.id);
 
   return {
     ok: true,
@@ -281,12 +300,76 @@ export async function attemptAdminLogin(params: {
   };
 }
 
-export async function logoutAdmin() {
+export async function attemptUserLogin(params: {
+  identifier: string;
+  password: string;
+  ipAddress?: string | null;
+}): Promise<LoginResult> {
   const prisma = getPrisma();
-  const sessionPayload = await getCurrentSessionPayload();
+  const identifier = params.identifier.trim();
+  const normalizedIdentifier = identifier.toLowerCase();
+  const now = new Date();
+  const scopeKeys = buildThrottleKeys(`user:${normalizedIdentifier}`, params.ipAddress);
+  const throttleRecords = await prisma.authThrottle.findMany({
+    where: {
+      scopeKey: {
+        in: scopeKeys,
+      },
+    },
+  });
+  const retryAfterSeconds = getBlockedRetryAfterSeconds(throttleRecords, now);
+
+  if (retryAfterSeconds) {
+    return {
+      ok: false,
+      code: "rate_limited",
+      retryAfterSeconds,
+    };
+  }
+
+  // The front-office login accepts either a username or the registered email.
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ username: identifier }, { email: normalizedIdentifier }],
+    },
+    orderBy: { id: "asc" },
+  });
+
+  const isActive = user?.status === "ACTIVE";
+
+  if (!user || !isActive || !verifyPassword(params.password, user.passwordHash)) {
+    const blockedAfterFailureSeconds = await recordFailedLoginAttempt(scopeKeys, throttleRecords, now);
+
+    return blockedAfterFailureSeconds
+      ? {
+          ok: false,
+          code: "rate_limited",
+          retryAfterSeconds: blockedAfterFailureSeconds,
+          userId: user?.id,
+        }
+      : {
+          ok: false,
+          code: "invalid_credentials",
+          userId: user?.id,
+        };
+  }
+
+  await clearThrottleScopes(scopeKeys);
+  await createSession(user.id, "USER");
+
+  return {
+    ok: true,
+    userId: user.id,
+    username: user.username,
+  };
+}
+
+export async function logoutSession(audience: Audience = "USER") {
+  const prisma = getPrisma();
+  const sessionPayload = await getCurrentSessionPayload(audience);
 
   if (sessionPayload) {
-    await prisma.adminSession.updateMany({
+    await prisma.session.updateMany({
       where: {
         id: sessionPayload.sessionId,
         revokedAt: null,
@@ -298,39 +381,79 @@ export async function logoutAdmin() {
   }
 
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete(SESSION_COOKIE[audience]);
+}
+
+export async function logoutAdmin() {
+  await logoutSession("ADMIN");
+}
+
+export async function logoutAllSessions() {
+  await logoutSession("USER");
+  await logoutSession("ADMIN");
+}
+
+// The front-office login is the single entry point. Admins get the elevated
+// audience session created here, while regular users only keep the USER one.
+export async function ensureAdminSessionForUser(userId: number) {
+  // Never let a previous admin session survive a new front-office login.
+  await logoutSession("ADMIN");
+
+  const user = await getPrisma().user.findUnique({
+    where: { id: userId },
+    select: { role: true, status: true },
+  });
+
+  if (!user || user.status !== "ACTIVE" || user.role !== "ADMIN") {
+    return false;
+  }
+
+  await createSession(userId, "ADMIN");
+  return true;
 }
 
 export async function getCurrentAdminContext(): Promise<CurrentAdminContext | null> {
   const prisma = getPrisma();
-  const sessionPayload = await getCurrentSessionPayload();
+  const sessionPayload = await getCurrentSessionPayload("ADMIN");
 
   if (!sessionPayload) {
     return null;
   }
 
-  const session = await prisma.adminSession.findUnique({
+  const session = await prisma.session.findUnique({
     where: { id: sessionPayload.sessionId },
     select: {
       id: true,
       tokenHash: true,
+      audience: true,
       expiresAt: true,
       revokedAt: true,
       user: {
         select: {
           id: true,
           username: true,
+          displayName: true,
           role: true,
+          status: true,
         },
       },
     },
   });
 
-  if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+  if (
+    !session ||
+    session.revokedAt ||
+    session.expiresAt <= new Date() ||
+    session.user.status !== "ACTIVE"
+  ) {
     return null;
   }
 
   if (!safeEqual(session.tokenHash, hashSessionToken(sessionPayload.token))) {
+    return null;
+  }
+
+  if (session.audience !== "ADMIN") {
     return null;
   }
 
@@ -345,11 +468,84 @@ export async function getCurrentAdmin() {
   return context?.admin ?? null;
 }
 
+export async function getCurrentUserContext(): Promise<CurrentSessionContext | null> {
+  const prisma = getPrisma();
+  const sessionPayload = await getCurrentSessionPayload("USER");
+
+  if (!sessionPayload) {
+    return null;
+  }
+
+  const session = await prisma.session.findUnique({
+    where: { id: sessionPayload.sessionId },
+    select: {
+      id: true,
+      tokenHash: true,
+      audience: true,
+      expiresAt: true,
+      revokedAt: true,
+      user: {
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          role: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  if (
+    !session ||
+    session.revokedAt ||
+    session.expiresAt <= new Date() ||
+    session.user.status !== "ACTIVE"
+  ) {
+    return null;
+  }
+
+  if (!safeEqual(session.tokenHash, hashSessionToken(sessionPayload.token))) {
+    return null;
+  }
+
+  if (session.audience !== "USER") {
+    return null;
+  }
+
+  return { user: session.user, sessionId: session.id };
+}
+
+export async function getCurrentUser() {
+  const context = await getCurrentUserContext();
+  return context?.user ?? null;
+}
+
+export async function requireUser() {
+  const context = await getCurrentUserContext();
+
+  if (!context) {
+    redirect("/login");
+  }
+
+  return context.user;
+}
+
+export async function requireRole(role: UserRole) {
+  const user = await requireUser();
+
+  if (!hasRole(user, role)) {
+    redirect(role === "ADMIN" ? "/admin/login" : "/");
+  }
+
+  return user;
+}
+
 export async function requireAdmin() {
   const context = await getCurrentAdminContext();
 
-  if (!context) {
-    redirect("/admin/login");
+  if (!context || !can(context.admin, "admin:access")) {
+    redirect("/login?next=/admin");
   }
 
   return context.admin;
@@ -376,7 +572,7 @@ export async function changeAdminPassword(params: {
         passwordHash: hashPassword(params.nextPassword),
       },
     }),
-    prisma.adminSession.updateMany({
+    prisma.session.updateMany({
       where: { userId: params.userId },
       data: {
         revokedAt: new Date(),
@@ -384,7 +580,43 @@ export async function changeAdminPassword(params: {
     }),
   ]);
 
-  await createAdminSession(params.userId);
+  await createSession(params.userId, "ADMIN");
+
+  return { ok: true as const };
+}
+
+export async function changeUserPassword(params: {
+  userId: number;
+  currentPassword: string;
+  nextPassword: string;
+  keepSessionId?: string;
+}) {
+  const prisma = getPrisma();
+  const user = await prisma.user.findUnique({
+    where: { id: params.userId },
+  });
+
+  if (!user || !verifyPassword(params.currentPassword, user.passwordHash)) {
+    return { ok: false as const, message: "当前密码不正确。" };
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: params.userId },
+      data: {
+        passwordHash: hashPassword(params.nextPassword),
+      },
+    }),
+    prisma.session.updateMany({
+      where: {
+        userId: params.userId,
+        ...(params.keepSessionId ? { id: { not: params.keepSessionId } } : {}),
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    }),
+  ]);
 
   return { ok: true as const };
 }

@@ -2,12 +2,15 @@ import Link from "next/link";
 
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { appVersion } from "@/lib/app-version";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const RECENT_ACTIVITY_LIMIT = 5;
 const OVERVIEW_CATEGORY_LIMIT = 10;
 
 export default async function AdminDashboardPage() {
+  await requireAdmin();
+
   const [
     userCount,
     categoryCount,

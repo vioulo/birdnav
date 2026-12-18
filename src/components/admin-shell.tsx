@@ -1,42 +1,26 @@
+import type { ReactNode } from "react";
+
 import { AdminNav } from "@/components/admin-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { getThemeMode } from "@/lib/theme";
+import { ConsoleShell } from "@/components/console-shell";
+import { adminConsoleNav, filterConsoleNavItems } from "@/lib/console-nav";
+import type { Actor } from "@/lib/permissions";
 
 type AdminShellProps = {
-  username: string;
-  children: React.ReactNode;
+  admin: Actor & { username: string };
+  children: ReactNode;
 };
 
-export async function AdminShell({
-  username,
-  children,
-}: AdminShellProps) {
-  const initialTheme = await getThemeMode();
+export async function AdminShell({ admin, children }: AdminShellProps) {
+  const navItems = filterConsoleNavItems(adminConsoleNav, admin);
 
   return (
-    <div className="admin-shell">
-      <div className="admin-shell-grid">
-        <aside className="admin-sidebar">
-          <div className="admin-sidebar-head tech-grid">
-            <p className="eyebrow">BirdNav Admin</p>
-            <h1>导航控制台</h1>
-            <p className="admin-sidebar-desc">
-              管理分类、站点与展示状态
-            </p>
-            <div className="admin-sidebar-meta">
-              <span className="status-chip">admin / {username}</span>
-              <ThemeToggle initialTheme={initialTheme} />
-            </div>
-          </div>
-          <AdminNav />
-          <form action="/admin/logout" method="post" className="admin-logout">
-            <button className="button-secondary w-full" type="submit">
-              退出登录
-            </button>
-          </form>
-        </aside>
-        <main className="admin-content">{children}</main>
-      </div>
-    </div>
+    <ConsoleShell
+      username={admin.username}
+      role={admin.role}
+      nav={<AdminNav items={navItems} />}
+      logoutHref="/admin/logout"
+    >
+      {children}
+    </ConsoleShell>
   );
 }

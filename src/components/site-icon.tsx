@@ -18,7 +18,8 @@ export function SiteIcon({
   alt,
 }: SiteIconProps) {
   const [hasError, setHasError] = useState(false);
-  const fallbackText = label.trim().slice(0, 1).toUpperCase() || "?";
+  const [initial] = Array.from(label.trim());
+  const fallbackText = initial ? initial.toUpperCase() : "?";
 
   if (!src || hasError) {
     return <span className={fallbackClassName}>{fallbackText}</span>;

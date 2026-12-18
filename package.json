@@ -1,6 +1,6 @@
 {
   "name": "birdnav",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,19 +13,24 @@
     "db:migrate:status": "prisma migrate status",
     "db:push": "prisma db push",
     "db:seed": "bun run prisma/seed.ts",
-    "icons:migrate": "bun run scripts/migrate-icons.ts"
+    "icons:migrate": "bun run scripts/migrate-icons.ts",
+    "db:cleanup": "bun run scripts/cleanup.ts",
+    "mail:retry": "bun run scripts/mail-retry.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",
     "lucide-react": "^1.16.0",
     "next": "16.2.6",
+    "nodemailer": "^10.6.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

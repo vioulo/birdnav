@@ -189,6 +189,33 @@ docker exec -i birdnav-db-1 sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$M
 
 注意不要执行 `docker compose down -v`，除非确认可以删除数据库数据；`-v` 会删除 MySQL volume。
 
+### 备份与恢复演练
+
+建议每季度演练一次：在副本库上执行 `bun run db:migrate:deploy` 并抽查关键表，确认备份真的可恢复，而不是只看备份文件存在。
+
+- 数据库：上面的 `mysqldump` / `mysql <` 命令。
+- 上传图标目录：`public/uploads`（或数据库 `icon_url` 指向的本地目录）一并打包备份。
+
+### 邮件重试
+
+验证邮件、重置密码、审核通知都会先写入 `mail_outbox` 再发送；SMTP 暂不可用时消息会保留并退避重试。可手动执行一次重试：
+
+```bash
+bun run mail:retry
+```
+
+生产环境建议用 cron 每 10 分钟执行一次，例如：
+
+```cron
+*/10 * * * * cd /var/www/birdnav && bun run mail:retry >> /var/log/birdnav-mail.log 2>&1
+```
+
+### 基础监控
+
+- 错误日志：`docker compose logs -f app`，或宿主 Nginx / systemd 的 journal。
+- 慢查询：MySQL 开启 `slow_query_log`，阈值建议 1s。
+- 限流命中：`auth_throttles` 表中 `blocked_until` 非空且未过期的记录，可在后台日志页或 SQL 中查看。
+
 ## 更换 Favicon
 
 替换 `src/app/favicon.ico` 后重建 app 容器：

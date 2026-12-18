@@ -16,11 +16,11 @@ function hasRequiredDelegates(client: PrismaClient | undefined) {
   }
 
   const candidate = client as PrismaClient & {
-    adminSession?: unknown;
+    session?: unknown;
     authThrottle?: unknown;
   };
 
-  return !!candidate.adminSession && !!candidate.authThrottle;
+  return !!candidate.session && !!candidate.authThrottle;
 }
 
 export function getPrisma() {

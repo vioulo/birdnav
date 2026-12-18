@@ -5,9 +5,9 @@ export default function CatsLoading() {
   return (
     <>
       <AdminPageHeaderSkeleton
-        eyebrow="Categories"
+        eyebrow="分类管理"
         title="分类列表"
-        description="管理前台筛选入口和链接色块，保持分类数量清晰可控。"
+        description="维护前台筛选入口与链接色块，让分类结构保持清晰可控。"
         metaCount={3}
       />
       <div className="admin-loading-shell">

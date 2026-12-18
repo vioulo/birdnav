@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 
-import { logoutAdmin } from "@/lib/auth";
+import { logoutAllSessions } from "@/lib/auth";
 
 export async function POST() {
-  await logoutAdmin();
-  redirect("/admin/login");
+  await logoutAllSessions();
+  redirect("/");
 }

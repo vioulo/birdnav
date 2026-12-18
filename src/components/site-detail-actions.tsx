@@ -6,9 +6,10 @@ import { useState } from "react";
 
 type SiteDetailActionsProps = {
   href: string;
+  children?: React.ReactNode;
 };
 
-export function SiteDetailActions({ href }: SiteDetailActionsProps) {
+export function SiteDetailActions({ href, children }: SiteDetailActionsProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -40,6 +41,7 @@ export function SiteDetailActions({ href }: SiteDetailActionsProps) {
       >
         {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
       </button>
+      {children}
       <a
         className="header-action-link header-action-icon"
         href={href}

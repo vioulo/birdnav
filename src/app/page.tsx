@@ -1,4 +1,5 @@
 import { HomeExperience } from "@/components/home-experience";
+import { getCurrentUser } from "@/lib/auth";
 import { SiteFooter } from "@/components/site-footer";
 import { headers } from "next/headers";
 import { getHeaderNavLinks } from "@/lib/navigation";
@@ -44,6 +45,7 @@ export default async function HomePage({
     homeFeaturedLimitRaw,
     themeMode,
     navLinks,
+    currentUser,
   ] = await Promise.all([
     getHomeCategories(),
     getOptionValue("site.title"),
@@ -55,6 +57,7 @@ export default async function HomePage({
     getOptionValue("home.featured_limit", "12"),
     getThemeMode(),
     getHeaderNavLinks(),
+    getCurrentUser(),
   ]);
 
   const clickBehavior: SiteClickBehavior = isSiteClickBehavior(clickBehaviorRaw)
@@ -111,6 +114,7 @@ export default async function HomePage({
         siteTitle={siteTitle}
         siteSubtitle={siteSubtitle}
         navLinks={navLinks}
+        currentUser={currentUser}
       />
 
       <SiteFooter copyright={footerText} links={footerLinks} />

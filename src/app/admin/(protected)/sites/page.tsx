@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronUp, SquarePen, X } from "lucide-react";
 
 import {
   bulkImportSitesAction,
@@ -21,11 +21,21 @@ import {
 } from "@/app/admin/sites/schema";
 import { AdminFeedback } from "@/components/admin-feedback";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { Checkbox } from "@/components/checkbox";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
-import { SubmitButton } from "@/components/submit-button";
+import { Pagination } from "@/components/pagination";
 import { SiteIcon } from "@/components/site-icon";
+import {
+  SiteSelectAll,
+  SiteSelectCheckbox,
+  SiteSelectionProvider,
+  SitesBulkBar,
+} from "@/components/sites-bulk";
+import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { dateTimeFormatter } from "@/lib/utils";
 
 export default async function AdminSitesPage({
   searchParams,
@@ -41,6 +51,8 @@ export default async function AdminSitesPage({
     published?: string;
   }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
   const isCreateModalOpen = params.modal === "new";
@@ -63,7 +75,7 @@ export default async function AdminSitesPage({
     prisma.site.count({ where: siteWhere }),
     prisma.site.findMany({
       where: siteWhere,
-      orderBy: [{ sortOrder: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         category: {
           select: {
@@ -89,19 +101,12 @@ export default async function AdminSitesPage({
   return (
     <>
       <AdminPageHeader
-        eyebrow="Sites"
+        eyebrow="站点管理"
         title="站点列表"
-        description="默认展示核心信息，展开后再编辑，避免列表被表单噪音淹没。"
-        meta={
-          <>
-            <span>total {total}</span>
-            <span>page {page}/{totalPages}</span>
-            {activeFilterCount ? <span>{activeFilterCount} filters</span> : <span>all records</span>}
-          </>
-        }
+        description="维护导航站点、分类与展示状态，展开行即可就地编辑。"
         actions={
           <div className="list-actions">
-            <Link className="button-secondary" href={buildSitesBulkModalHref(page, filters)}>
+            <Link className="button-primary" href={buildSitesBulkModalHref(page, filters)}>
               批量导入
             </Link>
             <Link className="button-primary" href={buildSitesModalHref(page, filters)}>
@@ -115,10 +120,7 @@ export default async function AdminSitesPage({
 
       <section className="admin-record-shell">
         <div className="admin-data-table-toolbar">
-          <div>
-            <p className="eyebrow">Data Table</p>
-            <h3>Site Index</h3>
-          </div>
+          <h3>Site Index</h3>
           <form action="/admin/sites" className="admin-data-table-search">
             <input
               className="input admin-data-table-search-input"
@@ -157,7 +159,7 @@ export default async function AdminSitesPage({
               <option value="published">已发布</option>
               <option value="hidden">已隐藏</option>
             </select>
-            <button className="button-secondary" type="submit">
+            <button className="button-primary" type="submit">
               筛选
             </button>
             {activeFilterCount ? (
@@ -167,20 +169,26 @@ export default async function AdminSitesPage({
             ) : null}
           </form>
         </div>
+        <SiteSelectionProvider>
         <div className="admin-data-table-columns is-site-table">
+          <SiteSelectAll ids={sites.map((site) => site.id)} />
           <span>图标</span>
           <span>站点名称 / 链接</span>
           <span>所属分类</span>
-          <span>排序权重</span>
-          <span>推广状态</span>
-          <span>发布状态</span>
+          <span>推广</span>
+          <span>发布</span>
+          <span>创建时间</span>
+          <span>更新时间</span>
+          <span>发布时间</span>
           <span>操作</span>
         </div>
+        <SitesBulkBar page={page} filters={filters} />
         <div className="admin-record-list">
           {sites.length ? (
             sites.map((site) => (
-              <details key={site.id} className="admin-record">
+              <details key={site.id} name="site-record" className="admin-record">
                 <summary className="admin-record-summary is-site-row">
+                  <SiteSelectCheckbox siteId={site.id} label={site.name} />
                   <span className="admin-site-icon" aria-hidden="true">
                     <SiteIcon
                       src={site.iconUrl}
@@ -194,6 +202,10 @@ export default async function AdminSitesPage({
                     <strong>{site.name}</strong>
                     <span>{site.url}</span>
                     <span>/site/{site.slug}</span>
+                    <span className="admin-site-rating">
+                      评分 {site.ratingCount ? site.rating.toFixed(1) : "不足"}
+                      {site.ratingCount ? ` · ${site.ratingCount} 人` : ""}
+                    </span>
                   </span>
                   <span className="admin-color-pill">
                     <span
@@ -206,12 +218,24 @@ export default async function AdminSitesPage({
                     />
                     {site.category.name}
                   </span>
-                  <span className="admin-table-cell">权重 {site.sortOrder}</span>
                   <span className={`admin-status-pill ${site.isFeatured ? "is-on" : ""}`}>
                     {site.isFeatured ? "已推广" : "未推广"}
                   </span>
                   <span className={`admin-status-pill ${site.isPublished ? "is-on" : "is-off"}`}>
                     {site.isPublished ? "已发布" : "已隐藏"}
+                  </span>
+                  <span className="admin-table-cell" data-label="创建">
+                    {dateTimeFormatter.format(site.createdAt)}
+                  </span>
+                  <span className="admin-table-cell" data-label="更新">
+                    {dateTimeFormatter.format(site.updatedAt)}
+                  </span>
+                  <span className="admin-table-cell" data-label="发布">
+                    {site.publishedAt ? dateTimeFormatter.format(site.publishedAt) : "未发布"}
+                  </span>
+                  <span className="admin-record-toggle" aria-hidden="true">
+                    <SquarePen className="admin-record-toggle-icon is-edit" />
+                    <ChevronUp className="admin-record-toggle-icon is-collapse" />
                   </span>
                 </summary>
 
@@ -288,14 +312,8 @@ export default async function AdminSitesPage({
                     </label>
                   </div>
                   <div className="admin-record-actions">
-                    <label className="admin-check">
-                      <input name="isFeatured" type="checkbox" defaultChecked={site.isFeatured} />
-                      推广
-                    </label>
-                    <label className="admin-check">
-                      <input name="isPublished" type="checkbox" defaultChecked={site.isPublished} />
-                      发布
-                    </label>
+                    <Checkbox name="isFeatured" defaultChecked={site.isFeatured} label="推广" />
+                    <Checkbox name="isPublished" defaultChecked={site.isPublished} label="发布" />
                     <div className="list-actions">
                       <SubmitButton className="button-secondary" loadingText="保存中...">
                         保存
@@ -313,38 +331,21 @@ export default async function AdminSitesPage({
               </details>
             ))
           ) : (
-            <div className="empty-state">还没有站点，先新建一个入口。</div>
-          )}
-        </div>
-        {totalPages > 1 ? (
-          <div className="pager">
-            <p className="pager-meta">
-              显示 {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} / {total}
-            </p>
-            <div className="pager-links">
-              <Link
-                className={`button-secondary pager-link ${page <= 1 ? "is-disabled" : ""}`}
-                href={page > 1 ? buildSitesHref(page - 1, filters) : buildSitesHref(1, filters)}
-                aria-disabled={page <= 1}
-                tabIndex={page <= 1 ? -1 : undefined}
-              >
-                上一页
-              </Link>
-              <Link
-                className={`button-secondary pager-link ${page >= totalPages ? "is-disabled" : ""}`}
-                href={
-                  page < totalPages
-                    ? buildSitesHref(page + 1, filters)
-                    : buildSitesHref(totalPages, filters)
-                }
-                aria-disabled={page >= totalPages}
-                tabIndex={page >= totalPages ? -1 : undefined}
-              >
-                下一页
+            <div className="empty-state is-centered">
+              <p>还没有站点，先新建一个入口。</p>
+              <Link className="button-primary" href={buildSitesModalHref(page, filters)}>
+                新建站点
               </Link>
             </div>
-          </div>
-        ) : null}
+          )}
+        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          hrefFor={(target) => buildSitesHref(target, filters)}
+        />
+        </SiteSelectionProvider>
       </section>
 
       {isCreateModalOpen ? (
@@ -370,30 +371,19 @@ export default async function AdminSitesPage({
               <input type="hidden" name="filterCatId" value={filters.categoryId} />
               <input type="hidden" name="featured" value={filters.featured} />
               <input type="hidden" name="published" value={filters.published} />
-              <div className="admin-form-grid-2">
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium">所属分类</span>
-                  <select className="input" name="catId" required defaultValue="">
-                    <option value="" disabled>
-                      选择分类
+              <label className="block space-y-2">
+                <span className="text-sm font-medium">所属分类</span>
+                <select className="input" name="catId" required defaultValue="">
+                  <option value="" disabled>
+                    选择分类
+                  </option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
                     </option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium">排序</span>
-                  <input
-                    className="input"
-                    name="sortOrder"
-                    type="number"
-                    placeholder="留空自动追加"
-                  />
-                </label>
-              </div>
+                  ))}
+                </select>
+              </label>
               <label className="block space-y-2">
                 <span className="text-sm font-medium">站点名称</span>
                 <input className="input" name="name" placeholder="例如：GitHub" required />
@@ -427,14 +417,8 @@ export default async function AdminSitesPage({
                 <input className="input" name="featureImage" placeholder="https://..." />
               </label>
               <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <input name="isFeatured" type="checkbox" />
-                  加入推广区域
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input name="isPublished" type="checkbox" defaultChecked />
-                  前台显示
-                </label>
+                <Checkbox name="isFeatured" label="加入推广区域" />
+                <Checkbox name="isPublished" defaultChecked label="前台显示" />
               </div>
               <div className="flex justify-end gap-2">
                 <Link className="button-secondary" href={buildSitesHref(page, filters)}>
@@ -486,15 +470,14 @@ export default async function AdminSitesPage({
                     ))}
                   </select>
                 </label>
-                <label className="flex items-center gap-2 self-end text-sm">
-                  <input name="isPublished" type="checkbox" defaultChecked />
-                  前台显示
-                </label>
+                <div className="self-end">
+                  <Checkbox name="isPublished" defaultChecked label="前台显示" />
+                </div>
               </div>
               <label className="block space-y-2">
                 <span className="text-sm font-medium">链接列表</span>
                 <textarea
-                  className="input min-h-72 resize-y"
+                  className="input admin-bulk-links-input resize-y"
                   name="links"
                   placeholder={`每行一个链接，最多 ${BULK_IMPORT_LIMIT} 个\nhttps://github.com\nOpenAI|https://openai.com`}
                   required

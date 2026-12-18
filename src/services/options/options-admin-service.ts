@@ -1,5 +1,10 @@
 import { recordAuditLog } from "@/lib/audit";
 import { defaultOptions, upsertOption } from "@/lib/options";
+import type { MailConfig } from "@/lib/mail";
+
+export function maskMailPassword(password: string) {
+  return password ? "••••••••" : "";
+}
 
 export async function updateAdminOptions(params: {
   adminId: number;
@@ -16,6 +21,12 @@ export async function updateAdminOptions(params: {
   footerCopyright: string;
   footerLinks: string;
   navLinks: string;
+  userRegistrationOpen: boolean;
+  userRequireEmailVerification: boolean;
+  userPublicProfiles: boolean;
+  userMaxBookmarks: number;
+  userMaxCategories: number;
+  userMaxPublicItems: number;
 }) {
   await Promise.all([
     upsertOption("site.title", params.siteTitle || defaultOptions["site.title"]),
@@ -34,6 +45,15 @@ export async function updateAdminOptions(params: {
     ),
     upsertOption("footer.links", params.footerLinks || defaultOptions["footer.links"]),
     upsertOption("nav.links", params.navLinks),
+    upsertOption("user.registration_open", params.userRegistrationOpen ? "true" : "false"),
+    upsertOption(
+      "user.require_email_verification",
+      params.userRequireEmailVerification ? "true" : "false",
+    ),
+    upsertOption("user.public_profiles", params.userPublicProfiles ? "true" : "false"),
+    upsertOption("user.max_bookmarks", String(params.userMaxBookmarks)),
+    upsertOption("user.max_categories", String(params.userMaxCategories)),
+    upsertOption("user.max_public_items", String(params.userMaxPublicItems)),
   ]);
 
   await recordAuditLog({
@@ -55,6 +75,46 @@ export async function updateAdminOptions(params: {
       footerCopyright: params.footerCopyright,
       footerLinksLineCount: params.footerLinks.split("\n").filter(Boolean).length,
       navLinksLineCount: params.navLinks.split("\n").filter(Boolean).length,
+      userRegistrationOpen: params.userRegistrationOpen,
+      userRequireEmailVerification: params.userRequireEmailVerification,
+      userPublicProfiles: params.userPublicProfiles,
+      userMaxBookmarks: params.userMaxBookmarks,
+      userMaxCategories: params.userMaxCategories,
+      userMaxPublicItems: params.userMaxPublicItems,
+    },
+  });
+}
+
+export async function updateMailOptions(params: {
+  adminId: number;
+  config: MailConfig;
+}) {
+  const { config } = params;
+
+  await Promise.all([
+    upsertOption("mail.enabled", config.enabled ? "true" : "false"),
+    upsertOption("mail.smtp_host", config.host),
+    upsertOption("mail.smtp_port", String(config.port)),
+    upsertOption("mail.smtp_secure", config.secure ? "true" : "false"),
+    upsertOption("mail.smtp_user", config.user),
+    upsertOption("mail.smtp_password", config.password),
+    upsertOption("mail.from_name", config.fromName),
+    upsertOption("mail.from_address", config.fromAddress),
+  ]);
+
+  await recordAuditLog({
+    userId: params.adminId,
+    action: "options.mail.update",
+    targetType: "option",
+    summary: "更新邮件发送配置",
+    payload: {
+      enabled: config.enabled,
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      hasUser: !!config.user,
+      hasPassword: !!config.password,
+      fromAddress: config.fromAddress,
     },
   });
 }

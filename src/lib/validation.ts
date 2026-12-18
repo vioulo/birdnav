@@ -27,6 +27,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, "请输入密码。").max(255, "密码过长。"),
 });
 
+export const emailBindingSchema = z.object({
+  email: z.string().trim().toLowerCase().email("请输入合法邮箱。").max(191, "邮箱过长。"),
+  currentPassword: z.string().min(1, "请输入当前密码。").max(255, "当前密码过长。"),
+});
+
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, "请输入当前密码。").max(255, "当前密码过长。"),
@@ -98,6 +103,30 @@ export const publicSiteApplySchema = z.object({
   description: z.string().trim().max(500, "简介不能超过 500 字。").optional().or(z.literal("")),
 });
 
+export const userCreateSchema = z.object({
+  username: z.string().trim().min(2, "用户名至少 2 个字符。").max(64, "用户名过长。"),
+  email: z.string().trim().toLowerCase().email("请输入合法邮箱。").max(191, "邮箱过长。"),
+  password: z.string().min(8, "密码至少需要 8 位。").max(255, "密码过长。"),
+  role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
+export const userAccountUpdateSchema = z.object({
+  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
+  role: z.enum(["USER", "EDITOR", "ADMIN"], { message: "角色无效。" }),
+  status: z.enum(["ACTIVE", "SUSPENDED", "DELETED"], { message: "状态无效。" }),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
+export const userPasswordResetSchema = z.object({
+  userId: z.coerce.number().int("用户无效。").positive("用户无效。"),
+  nextPassword: z.string().min(8, "新密码至少需要 8 位。").max(255, "新密码过长。"),
+  page: z.coerce.number().int().min(1).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
 export const optionsSchema = z.object({
   siteTitle: z.string().trim().min(1, "站点标题不能为空。").max(80, "站点标题过长。"),
   siteSubtitle: z.string().trim().max(160, "站点副标题过长。"),
@@ -116,6 +145,12 @@ export const optionsSchema = z.object({
     .max(200, "版权信息过长。"),
   footerLinks: z.string().trim().max(4000, "友情链接配置过长。"),
   navLinks: z.string().trim().max(4000, "导航链接配置过长。"),
+  userRegistrationOpen: z.boolean(),
+  userRequireEmailVerification: z.boolean(),
+  userPublicProfiles: z.boolean(),
+  userMaxBookmarks: z.coerce.number().int("书签配额必须是整数。").min(0).max(100000),
+  userMaxCategories: z.coerce.number().int("分类配额必须是整数。").min(0).max(10000),
+  userMaxPublicItems: z.coerce.number().int("公开配额必须是整数。").min(0).max(100000),
 }).superRefine((value, ctx) => {
   const lines = value.footerLinks
     .split("\n")
@@ -174,6 +209,57 @@ export const optionsSchema = z.object({
   }
 });
 
+const mailAddressPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const mailSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    host: z.string().trim().max(190, "SMTP 服务器地址过长。"),
+    port: z.union([
+      z.coerce.number().int("SMTP 端口必须是整数。").min(1, "SMTP 端口必须在 1-65535 之间。").max(65535, "SMTP 端口必须在 1-65535 之间。"),
+      // 未启用时允许留空。
+      z.literal("").transform(() => 465),
+    ]),
+    secure: z.boolean(),
+    user: z.string().trim().max(190, "SMTP 用户名过长。"),
+    password: z.string().max(255, "SMTP 密码过长。"),
+    fromName: z.string().trim().max(80, "发件人名称过长。"),
+    fromAddress: z.string().trim().max(190, "发件人地址过长。"),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.enabled) {
+      return;
+    }
+
+    if (!value.host) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["host"],
+        message: "启用邮件发送时必须填写 SMTP 服务器地址。",
+      });
+    }
+
+    if (!value.fromAddress) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fromAddress"],
+        message: "启用邮件发送时必须填写发件人地址。",
+      });
+    } else if (!mailAddressPattern.test(value.fromAddress)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fromAddress"],
+        message: "发件人地址格式不正确。",
+      });
+    }
+
+    // 密码留空表示沿用已保存的值，因此这里不强制要求填写。
+  });
+
+export const mailTestSchema = z.object({
+  to: z.string().trim().min(1, "请输入测试收件地址。").max(190, "收件地址过长。").regex(mailAddressPattern, "收件地址格式不正确。"),
+});
+
 export const themeRouteSchema = z.object({
   theme: z.enum(["dark", "light"]),
   redirectTo: z.string().trim().default("/"),
@@ -219,7 +305,7 @@ export function parseSiteForm(formData: FormData) {
     description: formData.get("description"),
     featureImage,
     isFeatured: formData.get("isFeatured") === "on",
-    sortOrder: formData.get("sortOrder"),
+    sortOrder: formData.get("sortOrder") ?? "0",
     isPublished: formData.get("isPublished") === "on",
     page: formData.get("page"),
   });
@@ -256,6 +342,61 @@ export function parseOptionsForm(formData: FormData) {
     footerCopyright: formData.get("footer.copyright"),
     footerLinks: formData.get("footer.links"),
     navLinks: formData.get("nav.links"),
+    userRegistrationOpen: formData.get("user.registration_open") === "on",
+    userRequireEmailVerification: formData.get("user.require_email_verification") === "on",
+    userPublicProfiles: formData.get("user.public_profiles") === "on",
+    userMaxBookmarks: formData.get("user.max_bookmarks"),
+    userMaxCategories: formData.get("user.max_categories"),
+    userMaxPublicItems: formData.get("user.max_public_items"),
+  });
+}
+
+export function parseMailSettings(formData: FormData) {
+  return mailSettingsSchema.safeParse({
+    enabled: formData.get("mail.enabled") === "on",
+    host: formData.get("mail.smtp_host") ?? "",
+    port: formData.get("mail.smtp_port") ?? "",
+    secure: formData.get("mail.smtp_secure") === "on",
+    user: formData.get("mail.smtp_user") ?? "",
+    password: formData.get("mail.smtp_password") ?? "",
+    fromName: formData.get("mail.from_name") ?? "",
+    fromAddress: formData.get("mail.from_address") ?? "",
+  });
+}
+
+export function parseMailTestForm(formData: FormData) {
+  return mailTestSchema.safeParse({
+    to: formData.get("to"),
+  });
+}
+
+export function parseUserCreateForm(formData: FormData) {
+  return userCreateSchema.safeParse({
+    username: formData.get("username"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    role: formData.get("role"),
+    page: formData.get("page"),
+    q: formData.get("q"),
+  });
+}
+
+export function parseUserAccountUpdateForm(formData: FormData) {
+  return userAccountUpdateSchema.safeParse({
+    userId: formData.get("userId"),
+    role: formData.get("role"),
+    status: formData.get("status"),
+    page: formData.get("page"),
+    q: formData.get("q"),
+  });
+}
+
+export function parseUserPasswordResetForm(formData: FormData) {
+  return userPasswordResetSchema.safeParse({
+    userId: formData.get("userId"),
+    nextPassword: formData.get("nextPassword"),
+    page: formData.get("page"),
+    q: formData.get("q"),
   });
 }
 

@@ -8,6 +8,8 @@ export type CategoryRow = {
   slug: string;
   color: string;
   sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
   _count: {
     sites: number;
   };

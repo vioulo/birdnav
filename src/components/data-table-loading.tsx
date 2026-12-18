@@ -7,7 +7,15 @@ type DataTableLoadingProps = {
 };
 
 const SITE_COLUMNS = ["图标", "站点名称 / 链接", "所属分类", "排序权重", "推广状态", "发布状态", "操作"];
-const CAT_COLUMNS = ["分类色块", "分类名称 / Slug", "关联站点", "排序权重", "HEX 色值", "操作"];
+const CAT_COLUMNS = [
+  "色块",
+  "分类名称 / Slug",
+  "关联站点",
+  "排序权重",
+  "创建时间",
+  "更新时间",
+  "操作",
+];
 
 export function DataTableLoading({
   rows = 5,
@@ -42,13 +50,14 @@ export function DataTableLoading({
       <div className="admin-record-list" aria-busy="true" aria-label="加载中">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className={`admin-skeleton-row ${gridClass}`}>
+            {variant === "sites" ? (
+              <span className="admin-skeleton admin-skeleton-check" />
+            ) : null}
             <span className="admin-skeleton admin-skeleton-icon" />
             <span className="admin-skeleton admin-skeleton-text" />
-            <span className="admin-skeleton admin-skeleton-badge" />
-            <span className="admin-skeleton admin-skeleton-badge" />
-            {variant === "sites" && (
-              <span className="admin-skeleton admin-skeleton-badge" />
-            )}
+            {Array.from({ length: variant === "sites" ? 6 : 4 }).map((_, cell) => (
+              <span key={cell} className="admin-skeleton admin-skeleton-badge" />
+            ))}
             <span className="admin-skeleton admin-skeleton-actions" />
           </div>
         ))}

@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 
 import {
   BULK_IMPORT_ICON_CONCURRENCY,
   BULK_IMPORT_LIMIT,
   buildSitesFeedbackHref,
+  parseSiteIds,
   readSiteFiltersFromForm,
 } from "@/app/admin/sites/schema";
 import { requireAdmin } from "@/lib/auth";
@@ -18,6 +19,7 @@ import {
   deleteAdminSite,
   getSiteActionErrorMessage,
   updateAdminSite,
+  updateAdminSitesFlags,
 } from "@/services/sites/site-admin-service";
 
 function revalidateSiteAdminPaths() {
@@ -52,7 +54,6 @@ export async function createSiteAction(formData: FormData) {
     description,
     featureImage,
     isFeatured,
-    sortOrder,
     isPublished,
     page,
   } = parsed.data;
@@ -68,9 +69,7 @@ export async function createSiteAction(formData: FormData) {
       description: description || undefined,
       featureImage: featureImage || undefined,
       isFeatured,
-      sortOrder,
       isPublished,
-      hasManualSortOrder: String(formData.get("sortOrder") ?? "").trim() !== "",
     });
   } catch (error) {
     redirect(
@@ -144,6 +143,7 @@ export async function bulkImportSitesAction(formData: FormData) {
       ),
     );
   } catch (error) {
+    unstable_rethrow(error);
     redirect(
       buildSitesFeedbackHref(
         page,
@@ -248,4 +248,57 @@ export async function deleteSiteAction(formData: FormData) {
 
   revalidateSiteAdminPaths();
   redirect(buildSitesFeedbackHref(page, "success", "站点删除成功。", undefined, filters));
+}
+
+const BULK_ACTIONS = {
+  "feature-on": { flag: "featured", value: true, label: "推广" },
+  "feature-off": { flag: "featured", value: false, label: "取消推广" },
+  "publish-on": { flag: "published", value: true, label: "发布" },
+  "publish-off": { flag: "published", value: false, label: "隐藏" },
+} as const;
+
+export async function bulkUpdateSitesAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const page = Math.max(1, Number(formData.get("page") || 1));
+  const filters = readSiteFiltersFromForm(formData);
+  const siteIds = parseSiteIds(formData.get("siteIds"));
+  const action = BULK_ACTIONS[String(formData.get("action") ?? "") as keyof typeof BULK_ACTIONS];
+
+  if (!action) {
+    redirect(buildSitesFeedbackHref(page, "error", "未知的批量操作。", undefined, filters));
+  }
+
+  if (!siteIds.length) {
+    redirect(buildSitesFeedbackHref(page, "error", "请先选择站点。", undefined, filters));
+  }
+
+  try {
+    await updateAdminSitesFlags({
+      adminId: admin.id,
+      siteIds,
+      flag: action.flag,
+      value: action.value,
+    });
+  } catch (error) {
+    redirect(
+      buildSitesFeedbackHref(
+        page,
+        "error",
+        getSiteActionErrorMessage(error, "批量操作失败。"),
+        undefined,
+        filters,
+      ),
+    );
+  }
+
+  revalidateSiteAdminPaths();
+  redirect(
+    buildSitesFeedbackHref(
+      page,
+      "success",
+      `已${action.label} ${siteIds.length} 个站点。`,
+      undefined,
+      filters,
+    ),
+  );
 }

@@ -5,9 +5,9 @@ export default function SitesLoading() {
   return (
     <>
       <AdminPageHeaderSkeleton
-        eyebrow="Sites"
+        eyebrow="站点管理"
         title="站点列表"
-        description="默认展示核心信息，展开后再编辑，避免列表被表单噪音淹没。"
+        description="维护导航站点、分类与展示状态，展开行即可就地编辑。"
         metaCount={3}
       />
       <div className="admin-loading-shell">

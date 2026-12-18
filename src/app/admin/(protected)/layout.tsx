@@ -8,5 +8,5 @@ export default async function AdminLayout({
 }) {
   const admin = await requireAdmin();
 
-  return <AdminShell username={admin.username}>{children}</AdminShell>;
+  return <AdminShell admin={admin}>{children}</AdminShell>;
 }

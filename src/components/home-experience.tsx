@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteApplyDialog } from "@/components/site-apply-dialog";
 import { SiteGrid } from "@/components/site-grid";
+import type { HeaderUser } from "@/components/site-header";
 import type { HeaderNavLink, ThemeMode } from "@/lib/options";
 
 type HomeExperienceProps = {
@@ -52,6 +53,7 @@ type HomeExperienceProps = {
   siteTitle: string;
   siteSubtitle: string;
   navLinks: HeaderNavLink[];
+  currentUser: HeaderUser | null;
 };
 
 const SEARCH_SYNC_DELAY_MS = 180;
@@ -245,6 +247,7 @@ export function HomeExperience({
   siteTitle,
   siteSubtitle,
   navLinks,
+  currentUser,
 }: HomeExperienceProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -306,6 +309,11 @@ export function HomeExperience({
         initialTheme={initialTheme}
         redirectTo={redirectTo}
         navLinks={navLinks}
+        currentUser={currentUser}
+        actions={[
+          { label: "登录", href: "/login" },
+          { label: "注册", href: "/register", strong: true },
+        ]}
       >
         <SiteApplyDialog
           categories={applyCategories}
