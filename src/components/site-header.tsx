@@ -51,7 +51,9 @@ function NavLink({ link }: { link: HeaderNavLink }) {
 }
 
 function AccountBadge({ user }: { user: HeaderUser }) {
-  const initial = (user.displayName || user.username).trim().slice(0, 1).toUpperCase() || "U";
+  const displayName = user.displayName?.trim();
+  const accountName = displayName || `@${user.username}`;
+  const initial = (displayName || user.username).slice(0, 1).toUpperCase() || "U";
 
   return (
     <Link
@@ -64,7 +66,7 @@ function AccountBadge({ user }: { user: HeaderUser }) {
       </span>
       <span className="header-account-copy">
         <span className="header-account-label">signed in</span>
-        <span className="header-account-name">@{user.username}</span>
+        <span className="header-account-name">{accountName}</span>
       </span>
     </Link>
   );
