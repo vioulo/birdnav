@@ -18,6 +18,7 @@ const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 type CurrentUser = {
   id: number;
   username: string;
+  displayName: string | null;
   role: UserRole;
   status: "ACTIVE" | "SUSPENDED" | "DELETED";
 };
@@ -431,6 +432,7 @@ export async function getCurrentAdminContext(): Promise<CurrentAdminContext | nu
         select: {
           id: true,
           username: true,
+          displayName: true,
           role: true,
           status: true,
         },
@@ -486,6 +488,7 @@ export async function getCurrentUserContext(): Promise<CurrentSessionContext | n
         select: {
           id: true,
           username: true,
+          displayName: true,
           role: true,
           status: true,
         },
@@ -570,7 +573,7 @@ export async function changeAdminPassword(params: {
       },
     }),
     prisma.session.updateMany({
-      where: { userId: params.userId, audience: "ADMIN" },
+      where: { userId: params.userId },
       data: {
         revokedAt: new Date(),
       },
@@ -607,7 +610,6 @@ export async function changeUserPassword(params: {
     prisma.session.updateMany({
       where: {
         userId: params.userId,
-        audience: "USER",
         ...(params.keepSessionId ? { id: { not: params.keepSessionId } } : {}),
       },
       data: {

@@ -33,6 +33,7 @@ import {
   SitesBulkBar,
 } from "@/components/sites-bulk";
 import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dateTimeFormatter } from "@/lib/utils";
 
@@ -50,6 +51,8 @@ export default async function AdminSitesPage({
     published?: string;
   }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
   const isCreateModalOpen = params.modal === "new";

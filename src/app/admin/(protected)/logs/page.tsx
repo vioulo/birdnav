@@ -1,5 +1,6 @@
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Pagination } from "@/components/pagination";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const PAGE_SIZE = 20;
@@ -13,6 +14,8 @@ export default async function AdminLogsPage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
   const skip = (page - 1) * PAGE_SIZE;

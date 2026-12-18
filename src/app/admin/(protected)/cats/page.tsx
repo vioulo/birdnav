@@ -19,6 +19,7 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ModalEscClose } from "@/components/modal-esc-close";
 import { Pagination } from "@/components/pagination";
 import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dateTimeFormatter } from "@/lib/utils";
 
@@ -33,6 +34,8 @@ export default async function AdminCategoriesPage({
     q?: string;
   }>;
 }) {
+  await requireAdmin();
+
   const params = await searchParams;
   const page = Math.max(1, Number(params.page || "1") || 1);
   const isCreateModalOpen = params.modal === "new";
