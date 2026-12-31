@@ -54,8 +54,8 @@ export function normalizeUrl(input: string) {
 }
 
 /**
- * Drop trailing query parameters from a URL or site-internal path.
- * Personal bookmark URLs and `data:` URIs are intentionally exempt.
+ * Drop trailing query parameters and trailing slashes from a URL or
+ * site-internal path. Personal bookmark URLs and `data:` URIs are exempt.
  */
 export function stripUrlParams(input: string) {
   const value = input.trim();
@@ -64,7 +64,10 @@ export function stripUrlParams(input: string) {
     return value;
   }
 
-  return value.replace(/\?.*$/, "");
+  const withoutQuery = value.replace(/\?.*$/, "");
+  const stripped = withoutQuery.replace(/\/+$/, "");
+
+  return stripped || withoutQuery;
 }
 
 /**
