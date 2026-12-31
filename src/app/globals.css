@@ -1250,34 +1250,22 @@ html[data-theme-canvas="running"] *::after {
   white-space: nowrap;
 }
 
-.detail-rating-badge {
-  display: inline-flex;
+.detail-rating-trigger {
   flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid color-mix(in srgb, var(--detail-color) 55%, var(--color-line));
+  gap: 6px;
+  width: auto;
+  padding: 0 9px;
+  border-color: color-mix(in srgb, var(--detail-color) 55%, var(--color-line));
   background: color-mix(in srgb, var(--detail-color) 12%, transparent);
-  padding: 3px 10px;
   font-family: var(--font-plex-mono), monospace;
-  line-height: 1;
-  letter-spacing: 0.04em;
-}
-
-.detail-rating-badge strong {
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--detail-color);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--detail-color) 55%, transparent);
 }
 
-.detail-rating-badge small {
-  border-left: 1px solid color-mix(in srgb, var(--detail-color) 35%, var(--color-line));
-  padding-left: 8px;
-  font-size: 0.56rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+.detail-rating-trigger svg {
+  flex-shrink: 0;
 }
 
 .detail-rating-section {

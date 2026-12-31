@@ -13,6 +13,8 @@ type RatingDialogProps = {
   initialComment?: string;
   signedIn: boolean;
   loginHref: string;
+  average: number;
+  ratingCount: number;
 };
 
 export function RatingDialog({
@@ -22,10 +24,17 @@ export function RatingDialog({
   initialComment,
   signedIn,
   loginHref,
+  average,
+  ratingCount,
 }: RatingDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputId = useId();
   const [score, setScore] = useState(initialScore ?? 60);
+  const scoreLabel = average.toFixed(1);
+  const title =
+    ratingCount > 0
+      ? `平均 ${scoreLabel} 分，共 ${ratingCount} 人评分，点击评分`
+      : "暂无评分，点击评分";
 
   function open() {
     dialogRef.current?.showModal();
@@ -33,8 +42,14 @@ export function RatingDialog({
 
   if (!signedIn) {
     return (
-      <a className="header-action-link header-action-icon" href={loginHref} aria-label="登录后评分" title="登录后评分">
+      <a
+        className="detail-rating-trigger header-action-link"
+        href={loginHref}
+        aria-label="登录后评分"
+        title={title}
+      >
         <Star size={15} aria-hidden="true" />
+        <span>{scoreLabel}</span>
       </a>
     );
   }
@@ -42,13 +57,14 @@ export function RatingDialog({
   return (
     <>
       <button
-        className="header-action-link header-action-icon"
+        className="detail-rating-trigger header-action-link"
         type="button"
         onClick={open}
         aria-label="评分"
-        title="评分"
+        title={title}
       >
         <Star size={15} aria-hidden="true" />
+        <span>{scoreLabel}</span>
       </button>
       <dialog
         ref={dialogRef}

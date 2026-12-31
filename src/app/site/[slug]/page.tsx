@@ -121,33 +121,23 @@ export default async function SiteDetailPage({
                 <div className="detail-title-copy">
                   <h1>
                     <span className="detail-title-name">{site.name}</span>
-                    <span
-                      className="detail-rating-badge"
-                      title={
-                        ratingSummary.count
-                          ? `平均 ${ratingSummary.average.toFixed(1)} 分，共 ${ratingSummary.count} 人评分`
-                          : "暂无评分"
-                      }
-                    >
-                      <strong>{ratingSummary.count ? ratingSummary.average.toFixed(1) : "—"}</strong>
-                      <small>{ratingSummary.count ? `${ratingSummary.count} 人` : "评分不足"}</small>
-                    </span>
+                    <RatingDialog
+                      siteId={site.id}
+                      slug={site.slug}
+                      initialScore={ratingSummary.mine?.score}
+                      initialComment={ratingSummary.mine?.comment}
+                      signedIn={Boolean(viewer)}
+                      loginHref={`/login?next=${encodeURIComponent(`/site/${site.slug}`)}`}
+                      average={ratingSummary.average}
+                      ratingCount={ratingSummary.count}
+                    />
                   </h1>
                   <Link className="detail-category" href={`/?category=${site.category.slug}`}>
                     <span className="detail-color-chip" aria-hidden="true" />
                     {site.category.name}
                   </Link>
                 </div>
-                <SiteDetailActions href={appendUtmSource(site.url, utmSource)}>
-                  <RatingDialog
-                    siteId={site.id}
-                    slug={site.slug}
-                    initialScore={ratingSummary.mine?.score}
-                    initialComment={ratingSummary.mine?.comment}
-                    signedIn={Boolean(viewer)}
-                    loginHref={`/login?next=${encodeURIComponent(`/site/${site.slug}`)}`}
-                  />
-                </SiteDetailActions>
+                <SiteDetailActions href={appendUtmSource(site.url, utmSource)} />
               </div>
             </div>
 
@@ -162,7 +152,7 @@ export default async function SiteDetailPage({
                 <p className="detail-rating-summary">
                   {ratingSummary.count
                     ? `平均 ${ratingSummary.average.toFixed(1)} / 100 · ${ratingSummary.count} 人评分`
-                    : "暂无评分，评分不足。"}
+                    : "暂无评分"}
                 </p>
               </div>
               {feedback.ratingSuccess ? (
