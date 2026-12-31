@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/public-rate-limit";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
 import { discoverSiteDescription } from "@/lib/site-meta";
-import { buildDefaultSiteSlug, createUniqueSiteSlug } from "@/lib/site-slug";
+import { resolveSiteSlug, SiteSlugConflictError } from "@/lib/site-slug";
 import { stripUrlParams } from "@/lib/utils";
 import { parsePublicSiteApply } from "@/lib/validation";
 
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
       iconUrl ? Promise.resolve(iconUrl) : discoverSiteIconUrl(normalizedUrl),
       description ? Promise.resolve(description) : discoverSiteDescription(normalizedUrl),
     ]);
-    const slug = await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl));
+    const slug = await resolveSiteSlug({ url: normalizedUrl });
     const sortOrder = await getNextSiteSortOrder();
 
     await prisma.site.create({
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
         ok: false,
         message: getActionErrorMessage(error, "提交失败，请稍后再试。"),
       },
-      { status: 500 },
+      { status: error instanceof SiteSlugConflictError ? 409 : 500 },
     );
   }
 

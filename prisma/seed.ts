@@ -57,33 +57,16 @@ function buildDefaultSiteSlug(url: string) {
 
 async function createUniqueSiteSlug(baseSlug: string, ignoredSiteId?: number) {
   const normalizedBase = slugifySite(baseSlug) || "site";
-  const existingSites = await prisma.site.findMany({
-    where: {
-      OR: [
-        { slug: normalizedBase },
-        { slug: { startsWith: `${normalizedBase}-` } },
-      ],
-      ...(ignoredSiteId ? { NOT: { id: ignoredSiteId } } : {}),
-    },
-    select: {
-      slug: true,
-    },
+  const existingSite = await prisma.site.findUnique({
+    where: { slug: normalizedBase },
+    select: { id: true },
   });
-  const usedSlugs = new Set(existingSites.map((site) => site.slug));
 
-  if (!usedSlugs.has(normalizedBase)) {
-    return normalizedBase;
+  if (existingSite && existingSite.id !== ignoredSiteId) {
+    throw new Error(`站点 Slug「${normalizedBase}」已存在，请换一个。`);
   }
 
-  for (let suffix = 2; suffix < 10000; suffix += 1) {
-    const candidate = `${normalizedBase}-${suffix}`;
-
-    if (!usedSlugs.has(candidate)) {
-      return candidate;
-    }
-  }
-
-  return `${normalizedBase}-${Date.now()}`;
+  return normalizedBase;
 }
 
 async function main() {

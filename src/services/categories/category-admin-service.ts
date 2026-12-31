@@ -11,6 +11,11 @@ export async function createAdminCategory(params: {
   sortOrder: number;
 }) {
   const slug = slugify(params.slugInput || params.name);
+
+  if (await prisma.category.findUnique({ where: { slug }, select: { id: true } })) {
+    throw new Error(`分类 Slug「${slug}」已存在，请换一个。`);
+  }
+
   const createdCategory = await prisma.category.create({
     data: {
       name: params.name,
@@ -45,6 +50,15 @@ export async function updateAdminCategory(params: {
   sortOrder: number;
 }) {
   const slug = slugify(params.slugInput || params.name);
+  const conflicting = await prisma.category.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+
+  if (conflicting && conflicting.id !== params.categoryId) {
+    throw new Error(`分类 Slug「${slug}」已存在，请换一个。`);
+  }
+
   const updatedCategory = await prisma.category.update({
     where: { id: params.categoryId },
     data: {

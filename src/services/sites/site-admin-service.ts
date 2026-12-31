@@ -4,7 +4,7 @@ import { getActionErrorMessage } from "@/lib/db-errors";
 import { prisma } from "@/lib/prisma";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
 import { discoverSiteDescription } from "@/lib/site-meta";
-import { buildDefaultSiteSlug, createUniqueSiteSlug, isSiteSlugAvailable } from "@/lib/site-slug";
+import { resolveSiteSlug } from "@/lib/site-slug";
 import { stripUrlParams } from "@/lib/utils";
 
 async function discoverSiteIconAndDescription(siteUrl: string) {
@@ -132,12 +132,10 @@ export async function createAdminSite(params: {
     throw new Error("该站点 URL 已存在。");
   }
 
-  const siteSlug =
-    params.slug || (await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl)));
-
-  if (params.slug && !(await isSiteSlugAvailable(siteSlug))) {
-    throw new Error("站点 Slug 已存在，请换一个。");
-  }
+  const siteSlug = await resolveSiteSlug({
+    slug: params.slug,
+    url: normalizedUrl,
+  });
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
     await discoverSiteIconAndDescription(normalizedUrl);
@@ -193,11 +191,11 @@ export async function updateAdminSite(params: {
   isPublished: boolean;
 }) {
   const normalizedUrl = normalizeSiteUrl(params.url);
-  const siteSlug = params.slug || buildDefaultSiteSlug(normalizedUrl);
-
-  if (!(await isSiteSlugAvailable(siteSlug, params.siteId))) {
-    throw new Error("站点 Slug 已存在，请换一个。");
-  }
+  const siteSlug = await resolveSiteSlug({
+    slug: params.slug,
+    url: normalizedUrl,
+    ignoredSiteId: params.siteId,
+  });
 
   const [currentSite, existingUrl] = await Promise.all([
     prisma.site.findUnique({
@@ -350,7 +348,10 @@ export async function bulkImportAdminSites(params: {
   const sitesWithSlugs = [];
 
   for (const site of sitesToCreate) {
-    const slug = await createUniqueSiteSlug(buildDefaultSiteSlug(site.url), reservedSlugs);
+    const slug = await resolveSiteSlug({
+      url: site.url,
+      reservedSlugs,
+    });
 
     reservedSlugs.add(slug);
     sitesWithSlugs.push({

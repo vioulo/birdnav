@@ -6,7 +6,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { normalizeSiteUrl } from "@/lib/bookmark-transfer";
 import { queueMail } from "@/lib/mail-queue";
 import { prisma } from "@/lib/prisma";
-import { buildDefaultSiteSlug, createUniqueSiteSlug } from "@/lib/site-slug";
+import { resolveSiteSlug } from "@/lib/site-slug";
 import { stripUrlParams } from "@/lib/utils";
 
 export async function createNotification(params: {
@@ -102,7 +102,7 @@ async function ensurePublicSite(params: {
       data: {
         catId: params.catId,
         name: params.bookmark.title.slice(0, 160),
-        slug: await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl)),
+        slug: await resolveSiteSlug({ url: normalizedUrl }),
         url: normalizedUrl,
         iconUrl: params.bookmark.iconUrl ? stripUrlParams(params.bookmark.iconUrl) : null,
         description: params.bookmark.note?.slice(0, 500) || null,
