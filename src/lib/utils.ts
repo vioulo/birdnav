@@ -54,6 +54,46 @@ export function normalizeUrl(input: string) {
 }
 
 /**
+ * Drop trailing query parameters from a URL or site-internal path.
+ * Personal bookmark URLs and `data:` URIs are intentionally exempt.
+ */
+export function stripUrlParams(input: string) {
+  const value = input.trim();
+
+  if (!value || /^data:/i.test(value)) {
+    return value;
+  }
+
+  return value.replace(/\?.*$/, "");
+}
+
+/**
+ * Strip trailing query parameters from every `名称|链接` line.
+ */
+export function stripLinkConfigParams(input: string) {
+  return input
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        return "";
+      }
+
+      const separatorIndex = trimmed.indexOf("|");
+
+      if (separatorIndex === -1) {
+        return trimmed;
+      }
+
+      const label = trimmed.slice(0, separatorIndex).trim();
+      const href = trimmed.slice(separatorIndex + 1).trim();
+      return `${label}|${stripUrlParams(href)}`;
+    })
+    .join("\n");
+}
+
+/**
  * 从 host 字符串中提取干净的域名作为 utm_source 值。
  * 去掉端口号和 www 前缀。
  */

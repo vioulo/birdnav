@@ -12,6 +12,7 @@ import { buildUserConsoleNav } from "@/lib/console-nav";
 import { getOptionValue } from "@/lib/options";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { stripUrlParams } from "@/lib/utils";
 import { emailBindingSchema } from "@/lib/validation";
 import { bindUserEmail, deleteOwnAccount } from "@/services/users/user-account-service";
 
@@ -83,7 +84,7 @@ async function updateProfileAction(formData: FormData) {
   const user = await requireUser();
   const displayName = String(formData.get("displayName") ?? "").trim();
   const bio = String(formData.get("bio") ?? "").trim();
-  const avatarUrl = String(formData.get("avatarUrl") ?? "").trim();
+  const avatarUrl = stripUrlParams(String(formData.get("avatarUrl") ?? "").trim());
   const profileVisibility =
     formData.get("profileVisibility") === "PUBLIC" ? "PUBLIC" : "PRIVATE";
 

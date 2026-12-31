@@ -3,10 +3,11 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 
 import { recordAuditLog } from "@/lib/audit";
-import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
+import { normalizeSiteUrl } from "@/lib/bookmark-transfer";
 import { queueMail } from "@/lib/mail-queue";
 import { prisma } from "@/lib/prisma";
 import { buildDefaultSiteSlug, createUniqueSiteSlug } from "@/lib/site-slug";
+import { stripUrlParams } from "@/lib/utils";
 
 export async function createNotification(params: {
   userId: number;
@@ -59,7 +60,7 @@ export async function submitBookmarkForReview(params: {
   }
 
   const existingSite = await prisma.site.findUnique({
-    where: { url: normalizeBookmarkUrl(bookmark.url) },
+    where: { url: normalizeSiteUrl(bookmark.url) },
     select: { id: true },
   });
 
@@ -87,7 +88,7 @@ async function ensurePublicSite(params: {
   };
   catId: number;
 }) {
-  const normalizedUrl = normalizeBookmarkUrl(params.bookmark.url);
+  const normalizedUrl = normalizeSiteUrl(params.bookmark.url);
   const existingSite = await prisma.site.findUnique({
     where: { url: normalizedUrl },
   });
@@ -103,7 +104,7 @@ async function ensurePublicSite(params: {
         name: params.bookmark.title.slice(0, 160),
         slug: await createUniqueSiteSlug(buildDefaultSiteSlug(normalizedUrl)),
         url: normalizedUrl,
-        iconUrl: params.bookmark.iconUrl,
+        iconUrl: params.bookmark.iconUrl ? stripUrlParams(params.bookmark.iconUrl) : null,
         description: params.bookmark.note?.slice(0, 500) || null,
         isPublished: true,
         publishedAt: new Date(),

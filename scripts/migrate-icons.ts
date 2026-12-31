@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { discoverSiteIconUrl } from "@/lib/site-icon-core";
+import { stripUrlParams } from "@/lib/utils";
 
 function isLocalIconPath(value: string | null) {
   return !!value && value.startsWith("/uploads/icons/");
@@ -38,7 +39,7 @@ async function main() {
       await prisma.site.update({
         where: { id: site.id },
         data: {
-          iconUrl: resolvedIconUrl,
+          iconUrl: stripUrlParams(resolvedIconUrl),
         },
       });
 

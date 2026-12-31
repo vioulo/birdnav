@@ -1,3 +1,5 @@
+import { stripUrlParams } from "@/lib/utils";
+
 export type NetscapeBookmark = {
   title: string;
   url: string;
@@ -36,8 +38,9 @@ function readAttribute(tag: string, name: string) {
 }
 
 /**
- * Canonical URL used for deduplication: lowercase host, drop fragment and
- * default ports. Query parameters are kept on purpose.
+ * Canonical URL used for deduplication of personal bookmarks: lowercase host,
+ * drop fragment and default ports. Query parameters are kept on purpose;
+ * public site entries use normalizeSiteUrl to drop them.
  */
 export function normalizeBookmarkUrl(input: string) {
   const trimmed = input.trim();
@@ -62,6 +65,14 @@ export function normalizeBookmarkUrl(input: string) {
   } catch {
     return trimmed;
   }
+}
+
+/**
+ * Canonical URL for public site entries: same host normalization as
+ * normalizeBookmarkUrl, but query parameters and fragments are dropped.
+ */
+export function normalizeSiteUrl(input: string) {
+  return stripUrlParams(normalizeBookmarkUrl(input));
 }
 
 export function parseNetscapeBookmarks(html: string): NetscapeBookmark[] {

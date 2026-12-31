@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { isSiteClickBehavior } from "@/lib/options";
-import { normalizeUrl, slugifySite } from "@/lib/utils";
+import { normalizeUrl, slugifySite, stripLinkConfigParams, stripUrlParams } from "@/lib/utils";
 
 const colorHexPattern = /^#([0-9a-f]{6})$/i;
 const httpUrlPattern = /^https?:\/\//i;
@@ -291,9 +291,9 @@ export function parseCategoryForm(formData: FormData) {
 }
 
 export function parseSiteForm(formData: FormData) {
-  const url = normalizeUrl(String(formData.get("url") ?? ""));
-  const iconUrl = normalizeUrl(String(formData.get("iconUrl") ?? ""));
-  const featureImage = normalizeUrl(String(formData.get("featureImage") ?? ""));
+  const url = stripUrlParams(normalizeUrl(String(formData.get("url") ?? "")));
+  const iconUrl = stripUrlParams(normalizeUrl(String(formData.get("iconUrl") ?? "")));
+  const featureImage = stripUrlParams(normalizeUrl(String(formData.get("featureImage") ?? "")));
   const slug = slugifySite(String(formData.get("slug") ?? ""));
 
   return siteSchema.safeParse({
@@ -312,8 +312,8 @@ export function parseSiteForm(formData: FormData) {
 }
 
 export function parsePublicSiteApply(input: Record<string, unknown>) {
-  const url = normalizeUrl(String(input.url ?? ""));
-  const iconUrl = normalizeUrl(String(input.iconUrl ?? ""));
+  const url = stripUrlParams(normalizeUrl(String(input.url ?? "")));
+  const iconUrl = stripUrlParams(normalizeUrl(String(input.iconUrl ?? "")));
 
   return publicSiteApplySchema.safeParse({
     catId: input.catId,
@@ -325,8 +325,10 @@ export function parsePublicSiteApply(input: Record<string, unknown>) {
 }
 
 export function parseOptionsForm(formData: FormData) {
-  const siteUrl = normalizeUrl(String(formData.get("site.url") ?? ""));
-  const siteOgImage = normalizeUrl(String(formData.get("site.og_image") ?? ""));
+  const siteUrl = stripUrlParams(normalizeUrl(String(formData.get("site.url") ?? "")));
+  const siteOgImage = stripUrlParams(normalizeUrl(String(formData.get("site.og_image") ?? "")));
+  const footerLinks = stripLinkConfigParams(String(formData.get("footer.links") ?? ""));
+  const navLinks = stripLinkConfigParams(String(formData.get("nav.links") ?? ""));
 
   return optionsSchema.safeParse({
     siteTitle: formData.get("site.title"),
@@ -340,8 +342,8 @@ export function parseOptionsForm(formData: FormData) {
     homePageSize: formData.get("home.page_size"),
     homeFeaturedLimit: formData.get("home.featured_limit"),
     footerCopyright: formData.get("footer.copyright"),
-    footerLinks: formData.get("footer.links"),
-    navLinks: formData.get("nav.links"),
+    footerLinks,
+    navLinks,
     userRegistrationOpen: formData.get("user.registration_open") === "on",
     userRequireEmailVerification: formData.get("user.require_email_verification") === "on",
     userPublicProfiles: formData.get("user.public_profiles") === "on",

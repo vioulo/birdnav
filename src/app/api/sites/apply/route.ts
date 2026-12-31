@@ -1,13 +1,14 @@
 import type { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 
-import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
+import { normalizeSiteUrl } from "@/lib/bookmark-transfer";
 import { getActionErrorMessage } from "@/lib/db-errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/public-rate-limit";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
 import { discoverSiteDescription } from "@/lib/site-meta";
 import { buildDefaultSiteSlug, createUniqueSiteSlug } from "@/lib/site-slug";
+import { stripUrlParams } from "@/lib/utils";
 import { parsePublicSiteApply } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { catId, name, url, iconUrl, description } = parsed.data;
-  const normalizedUrl = normalizeBookmarkUrl(url);
+  const normalizedUrl = normalizeSiteUrl(url);
   const category = await prisma.category.findUnique({
     where: { id: catId },
     select: { id: true },
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
         name,
         slug,
         url: normalizedUrl,
-        iconUrl: resolvedIconUrl,
+        iconUrl: resolvedIconUrl ? stripUrlParams(resolvedIconUrl) : null,
         description: resolvedDescription || null,
         isFeatured: false,
         featureImage: null,

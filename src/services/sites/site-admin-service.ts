@@ -1,10 +1,11 @@
 import { recordAuditLog } from "@/lib/audit";
-import { normalizeBookmarkUrl } from "@/lib/bookmark-transfer";
+import { normalizeSiteUrl } from "@/lib/bookmark-transfer";
 import { getActionErrorMessage } from "@/lib/db-errors";
 import { prisma } from "@/lib/prisma";
 import { discoverSiteIconUrl } from "@/lib/site-icon";
 import { discoverSiteDescription } from "@/lib/site-meta";
 import { buildDefaultSiteSlug, createUniqueSiteSlug, isSiteSlugAvailable } from "@/lib/site-slug";
+import { stripUrlParams } from "@/lib/utils";
 
 async function discoverSiteIconAndDescription(siteUrl: string) {
   const [iconUrl, description] = await Promise.all([
@@ -67,7 +68,7 @@ export function parseBulkSiteLine(line: string) {
 
     return {
       name: (urlPart ? namePart : "") || inferSiteName(normalizedUrl),
-      url: normalizeBookmarkUrl(normalizedUrl),
+      url: normalizeSiteUrl(normalizedUrl),
     };
   } catch {
     return null;
@@ -121,7 +122,7 @@ export async function createAdminSite(params: {
   isFeatured: boolean;
   isPublished: boolean;
 }) {
-  const normalizedUrl = normalizeBookmarkUrl(params.url);
+  const normalizedUrl = normalizeSiteUrl(params.url);
   const existingUrl = await prisma.site.findUnique({
     where: { url: normalizedUrl },
     select: { id: true },
@@ -140,7 +141,7 @@ export async function createAdminSite(params: {
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
     await discoverSiteIconAndDescription(normalizedUrl);
-  const resolvedIconUrl = params.iconUrl || discoveredIcon;
+  const resolvedIconUrl = stripUrlParams(params.iconUrl || discoveredIcon || "");
   const resolvedDescription = params.description || discoveredDescription;
 
   const createdSite = await prisma.site.create({
@@ -149,9 +150,9 @@ export async function createAdminSite(params: {
       name: params.name,
       slug: siteSlug,
       url: normalizedUrl,
-      iconUrl: resolvedIconUrl,
+      iconUrl: resolvedIconUrl || null,
       description: resolvedDescription || null,
-      featureImage: params.featureImage || null,
+      featureImage: params.featureImage ? stripUrlParams(params.featureImage) : null,
       isFeatured: params.isFeatured,
       isPublished: params.isPublished,
       publishedAt: params.isPublished ? new Date() : null,
@@ -191,7 +192,7 @@ export async function updateAdminSite(params: {
   sortOrder: number;
   isPublished: boolean;
 }) {
-  const normalizedUrl = normalizeBookmarkUrl(params.url);
+  const normalizedUrl = normalizeSiteUrl(params.url);
   const siteSlug = params.slug || buildDefaultSiteSlug(normalizedUrl);
 
   if (!(await isSiteSlugAvailable(siteSlug, params.siteId))) {
@@ -219,7 +220,7 @@ export async function updateAdminSite(params: {
 
   const { iconUrl: discoveredIcon, description: discoveredDescription } =
     await discoverSiteIconAndDescription(normalizedUrl);
-  const resolvedIconUrl = params.iconUrl || discoveredIcon;
+  const resolvedIconUrl = stripUrlParams(params.iconUrl || discoveredIcon || "");
   const resolvedDescription = params.description || discoveredDescription;
   const publishedAt = params.isPublished
     ? currentSite.isPublished
@@ -234,9 +235,9 @@ export async function updateAdminSite(params: {
       name: params.name,
       slug: siteSlug,
       url: normalizedUrl,
-      iconUrl: resolvedIconUrl,
+      iconUrl: resolvedIconUrl || null,
       description: resolvedDescription || null,
-      featureImage: params.featureImage || null,
+      featureImage: params.featureImage ? stripUrlParams(params.featureImage) : null,
       isFeatured: params.isFeatured,
       sortOrder: params.sortOrder,
       isPublished: params.isPublished,
@@ -363,7 +364,11 @@ export async function bulkImportAdminSites(params: {
     params.iconConcurrency,
     async (site) => {
       const { iconUrl, description } = await discoverSiteIconAndDescription(site.url);
-      return { ...site, iconUrl, description };
+      return {
+        ...site,
+        iconUrl: iconUrl ? stripUrlParams(iconUrl) : null,
+        description,
+      };
     },
   );
 

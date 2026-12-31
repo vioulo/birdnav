@@ -1,6 +1,7 @@
 import { recordAuditLog } from "@/lib/audit";
 import { defaultOptions, upsertOption } from "@/lib/options";
 import type { MailConfig } from "@/lib/mail";
+import { stripLinkConfigParams, stripUrlParams } from "@/lib/utils";
 
 export function maskMailPassword(password: string) {
   return password ? "••••••••" : "";
@@ -33,8 +34,8 @@ export async function updateAdminOptions(params: {
     upsertOption("site.subtitle", params.siteSubtitle || defaultOptions["site.subtitle"]),
     upsertOption("site.description", params.siteDescription || defaultOptions["site.description"]),
     upsertOption("site.keywords", params.siteKeywords),
-    upsertOption("site.url", params.siteUrl || ""),
-    upsertOption("site.og_image", params.siteOgImage || ""),
+    upsertOption("site.url", params.siteUrl ? stripUrlParams(params.siteUrl) : ""),
+    upsertOption("site.og_image", params.siteOgImage ? stripUrlParams(params.siteOgImage) : ""),
     upsertOption("ui.radius", String(params.uiRadius)),
     upsertOption("site.click_behavior", params.clickBehavior),
     upsertOption("home.page_size", String(params.homePageSize)),
@@ -43,8 +44,13 @@ export async function updateAdminOptions(params: {
       "footer.copyright",
       params.footerCopyright || defaultOptions["footer.copyright"],
     ),
-    upsertOption("footer.links", params.footerLinks || defaultOptions["footer.links"]),
-    upsertOption("nav.links", params.navLinks),
+    upsertOption(
+      "footer.links",
+      params.footerLinks
+        ? stripLinkConfigParams(params.footerLinks)
+        : defaultOptions["footer.links"],
+    ),
+    upsertOption("nav.links", stripLinkConfigParams(params.navLinks)),
     upsertOption("user.registration_open", params.userRegistrationOpen ? "true" : "false"),
     upsertOption(
       "user.require_email_verification",
