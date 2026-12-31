@@ -126,6 +126,10 @@ export function SiteApplyDialog({ categories }: SiteApplyDialogProps) {
                   </button>
                 </div>
                 <form ref={formRef} className="modal-body admin-form-grid" onSubmit={handleSubmit}>
+                  <p className="site-apply-tip">
+                    <strong>提示</strong>
+                    注册登录后，可在个人中心绑定自己的项目并提交发布申请，还有个人书签管理功能。
+                  </p>
                   <label className="block space-y-2">
                     <span className="text-sm font-medium">所属分类</span>
                     <select className="input" name="catId" required defaultValue="">

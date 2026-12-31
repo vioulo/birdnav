@@ -642,6 +642,21 @@ html[data-theme="dark"] .search-bar input {
   gap: 8px;
 }
 
+.site-apply-tip {
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-panel));
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.site-apply-tip strong {
+  margin-right: 6px;
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
 .site-apply-status {
   border: 1px solid currentColor;
   padding: 10px 12px;
